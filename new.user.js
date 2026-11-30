@@ -328,6 +328,8 @@ const WAN_COMPAT = [
   }
 
   const UNESC_MAP = { '&#32;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' }; // &#39; 来自 escapeHTML 拼的 Mesh 假 XML
+  const RX_UNESC = /&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, unescFn = m => UNESC_MAP[m];
+  const RX_XML_ONE = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g; // 单趟扫描直接切出键值对与实例边界，省掉外层 <Instance> 子串切片
   function parseXml(xmlStr, tag) {
     if (!xmlStr) return [];
     const list = [], a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
@@ -775,12 +777,12 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         }
         // 底板与边框；虚线网格横 5 条、竖 7 条，合成一条路径一次描边（比逐条描边省 CPU，交叉点不再叠色加深）
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
-        x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
+        x.setLineDash(GC_DASH); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
         x.beginPath();
         for (let i = 5; i--; ) { const y = 20 + gh * i / 4; x.moveTo(34,y); x.lineTo(W-8,y); }
         for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
         x.stroke();
-        x.setLineDash([]);
+        x.setLineDash(GC_NODASH);
         // 文字：采样信息、峰谷值、最新值、均值（满 8000 点时用乘 1/8000 代替除法）
         const li = (S.总图点数 - 1) & 8191;
         box._gcMeta.textContent = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
