@@ -12,7 +12,7 @@
 // @name            中兴路由器增强 ZTE-Stat_Max
 // @name:en         ZTE-Stat_Max
 // @namespace       ucxn
-// @version         6.2.4
+// @version         6.2.1
 // @website         https://github.com/ucxn/ZTE-Stat_Max
 // @supportURL      https://b23.tv/BV1PtR7B8ECC
 // @description     一款针对中兴官方计数器和UI不区分上下行、流量数据不可靠、网页隐藏API等问题而诞生的测控“引擎”，一个庞大的循环流程说明图；融合了哥哥的大量思想和算法，探索属于家庭网关的真相。
@@ -124,7 +124,7 @@
     lInstUp: 0, lInstDn: 0, lTotUp: 0, lTotDn: 0, lLT: 0,
     总上行图: new Float64Array(8192), 总下行图: new Float64Array(8192), 总图点数: 0,
     wMaxU: 0, wMaxD: 0, wMinU: Infinity, wMinD: Infinity, 拖动图表: null, 图表待画: 0, pL: [], pLC: null, 
-    wLT: 0, wZEU: 0, wZED: 0, wZEUC: 0, wZEDC: 0, rTick: 0, haTick: 0, lTick: 0, bd: null, ol: null, cRT: '', snap: undefined, snapLoaded: !1, calcTime: null
+    wLT: 0, wZEU: 0, wZED: 0, wZEUC: 0, wZEDC: 0, rTick: 0, haTick: 0, lTick: 0, bd: null, cRT: '', snap: undefined, snapLoaded: !1, calcTime: null
   };  // 上一行：原本运行中才陆续追加；一次写全，S 的形状从头到尾不变，读 S.xxx 的地方不会因为形状变来变去退化成超多态
   let wu = '', wa, recPhys = null; // recPhys：物理WAN序列记录器，开关关闭时恒为 null
   // ---[2]------------------------ 数据获取层：WAN / LAN 文本拉取 + XHR 经典方案 ------------------------
@@ -148,9 +148,9 @@ const WAN_COMPAT = [
   // 拉取文本并确认含有目标标记；网络错误 / 非 200 / 缺少标记一律返回空串
   async function gWTPrimary() {
     try {
-      const r = await fetch('/?_type=vueData&_tag=vue_home_device_data_no_update_sess&IF_OP=refresh&_=' + Date.now());
+      let r = await fetch('/?_type=vueData&_tag=vue_home_device_data_no_update_sess&IF_OP=refresh&_=' + Date.now());
       if (!r.ok) return "";
-      const t = await r.text();
+      let t = await r.text();
       return t.includes('<OBJ_HOME_BASICINFO_ID>') ? t : "";
     } catch(e) { console.warn(e); return ""; }
   }
@@ -158,18 +158,18 @@ const WAN_COMPAT = [
   let gWT = async function () {
     let t = await gWTPrimary();
     if (t) { gWT = gWTPrimary; return t; }
-    for (const c of WAN_COMPAT) {
+    for (let c of WAN_COMPAT) {
       try {
-        const r = await fetch(c.u + '&_=' + Date.now());
+        let r = await fetch(c.u + '&_=' + Date.now());
         if (!r.ok) continue;
         t = await r.text();
         if (!t.includes('<' + c.n + '>')) continue;
         wanCompat = c;
         gWT = async function () {
           try {
-            const r = await fetch(c.u + '&_=' + Date.now());
+            let r = await fetch(c.u + '&_=' + Date.now());
             if (!r.ok) return "";
-            const t = await r.text();
+            let t = await r.text();
             return t.includes('<' + c.n + '>') ? t : "";
           } catch(e) { console.warn(e); return ""; }
         }; return t;
@@ -180,26 +180,26 @@ const WAN_COMPAT = [
   // LAN 设备列表文本：逻辑同上
   async function gLTPrimary(ts) {
     try {
-      const r = await fetch(`/?_type=vueData&_tag=vue_client_data&_=${ts}`);
+      let r = await fetch(`/?_type=vueData&_tag=vue_client_data&_=${ts}`);
       if (!r.ok) return "";
-      const t = await r.text();
+      let t = await r.text();
       return t.includes('<OBJ_CLIENTS_ID>') ? t : "";
     } catch(e) { console.warn(e); return ""; }
   }
   let gLT = async function (ts) {
     let t = await gLTPrimary(ts);
     if (t) { gLT = gLTPrimary; return t; }
-    for (const c of LAN_COMPAT) {
+    for (let c of LAN_COMPAT) {
       try {
-        const r = await fetch(`${c.u}&_=${ts}`);
+        let r = await fetch(`${c.u}&_=${ts}`);
         if (!r.ok) continue;
         t = await r.text();
         if (!t.includes('<' + c.n + '>')) continue;
         gLT = async function (ts) {
           try {
-            const r = await fetch(`${c.u}&_=${ts}`);
+            let r = await fetch(`${c.u}&_=${ts}`);
             if (!r.ok) return "";
-            const t = await r.text();
+            let t = await r.text();
             return t.includes('<' + c.n + '>') ? t : "";
           } catch(e) { console.warn(e); return ""; }
         };
@@ -226,7 +226,7 @@ const WAN_COMPAT = [
       try {
         if (this.responseType === '' ||
           this.responseType === 'text') {
-          const t = this.responseText;
+          let t = this.responseText;
           const c = t && t.includes('<OBJ_CLIENTS_ID>');
           if (c || t && t.includes('<OBJ_HOME_BASICINFO_ID>')) {
             if (c) { lCxt = t; lCxtT = null; }
@@ -240,113 +240,106 @@ const WAN_COMPAT = [
 
   // ---[3]------------------------ 工具函数：格式化 / 解析 ------------------------
   // 单位换算：全程以 bit 为基准 | 官方速率字符串（如 "12.3Kbps"）→ bit/s
- function s2b(s) { // 纯 ASCII 整数累乘解析（实测零浮点毛刺）
-        if (!s) return 0;
-        let i = 0, n = 0, d = 1, c;
-        while (i < s.length && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; i++; }
-        if (i < s.length && s.charCodeAt(i) === 46) {
-          i++;
-          while (i < s.length && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; d *= 10; i++; }
-        }
-        if (i > 0) {
-          if (n === 0) return 0;
-          if (i === s.length) return n / d;
-          if ((c = s.charCodeAt(s.length - 4)) === 75) return n * (1e3 / d); // 标准格式的大写单位字母固定在倒数第 4 位（K/M/G）；小写或非标准落到底下兜底
-          if (c === 77) return n * (1e6 / d);
-          if (c === 71) return n * (1e9 / d);
-          if (s.charCodeAt(s.length - 3) === 98) return n / d; // bps
-        }
-        if ((n = parseFloat(s)) !== n) return 0;
-        if (s.includes('K') || s.includes('k')) return n * 1e3;
-        if (s.includes('M') || s.includes('m')) return n * 1e6;
-        if (s.includes('G') || s.includes('g')) return n * 1e9;
-        return n;
+ function s2b(speedStr) {
+        if (!speedStr) return 0;
+        const val = parseFloat(speedStr);
+        if (val !== val) return 0;
+        const c = speedStr.charCodeAt(speedStr.length - 4); // 标准格式的单位字母固定在倒数第 4 位，先走快速通道；非标准格式退回到下面的子串搜索
+        if (c === 75) return val * 10 * 100;
+        if (c === 77) return val * 10 * 1e5;
+        if (c === 71) return val * 10 * 1e8;
+        if (speedStr.includes('K')) return val * 1e3; if (speedStr.includes('M')) return val * 1e6; if (speedStr.includes('G')) return val * 1e9;
+        if (speedStr.includes('k')) return val * 1e3; if (speedStr.includes('m')) return val * 1e6; if (speedStr.includes('g')) return val * 1e9;
+        return val;
  }
 
   function fB(bps) {  // bit/s → 十进制“比特率”文本（Mbps / kbps）
-        if (bps > 1e9) return `${(bps * 1e-6 + .5) | 0} Mbit/s`;
-        if (bps > 1e6) return `${((bps = (bps * 1e-5 + .5) | 0) / 10) | 0}.${bps % 10} Mbps`;
-        if (bps > 1e3) return `${((bps = (bps * 1e-2 + .5) | 0) / 10) | 0}.${bps % 10} kbps`;
-        return `${(bps + .5) | 0} bps`;}
+        if (bps > 1e9) return `${Math.round(bps * 1e-6)} Mbit/s`;
+        if (bps > 1e6) return `${(bps * 1e-6).toFixed(1)} Mbps`;
+        if (bps > 1e3) return `${(bps * 1e-3).toFixed(1)} kbps`;
+        return `${Math.round(bps)} bps`;}
 
   // bit/s → “字节率”文本。小于 8700 的低速段用十进制 kB/s，并尽量显示成 1/8 的分数，避免单位频繁切换。
   const F_ARR = ['0', '[1/8]', '[2/8]', '[3/8]', '[4/8]', '[5/8]', '[6/8]', '[7/8]', '[1]'];
-  const P2 = Array.from({length: 100}, (_, i) => i < 10 ? '.0' + i : '.' + i);
-  const p3 = n => n < 10 ? '.00' + n : n < 100 ? '.0' + n : '.' + n;
-  const p4 = n => n < 10 ? '.000' + n : n < 100 ? '.00' + n : n < 1000 ? '.0' + n : '.' + n;
   function fBy(bps) {
         if (bps === 0) return '0  B';
-        if (bps > 8388608) return `${((bps = (bps * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bps % 100]} MiB/s`;
+        if (bps > 8388608) return `${(bps * 1.1920928955078125e-7).toFixed(2)} MiB/s`;
         // 1/2/3 是速率字段里的哨兵值（拦截 / 漫游 / 异常），由 rSD 的速率合法性检查写入
         if (bps === 1) return '智能拦截中...'; //中兴网页后台本身速率的分度值最高也只能精确到 100bits.
         if (bps === 2) return '漫游中...'; //况且这里必须要保持一个正数来维持正常的微积分和避免错误0补偿
         if (bps === 3) return '异常网速！'; //不要追求官僚教条的软工，有事在注释里说，不要污染执行的代码。
-        if (bps < 8700) return (bps * 0.001 | 0) === bps * 0.001 ? `${F_ARR[bps * 0.001]} kB/s` : `${((bps = (bps * 0.0125 + .5) | 0) / 100) | 0}${P2[bps % 100]} kB/s`; //或者8601.6，避免前期必须使用二进制1024-Based的导致破坏这个数据美感；频繁的单位切换也会增加人类仪表阅读负担，毕竟这是一个使用很多测控算法的东西。
-        return `${((bps = (bps * 0.001220703125 + .5) | 0) / 10) | 0}.${bps % 10} KiB/s`;
+        return bps < 8700 //或者8601.6，避免前期必须使用二进制1024-Based的导致破坏这个数据美感；频繁的单位切换也会增加人类仪表阅读负担，毕竟这是一个使用很多测控算法的东西。
+            ? ((bps * 0.001 | 0) === bps * 0.001
+                 ? `${F_ARR[bps * 0.001]} kB/s`
+                : `${(bps * 0.000125).toFixed(2)} kB/s`)
+            : `${(bps * 0.0001220703125).toFixed(1)} KiB/s`;
     }
 
-  // 累计流量 (bit) → 文本
+  // 累计流量 (bit) → 文本。
   function fV(bits) {
-        if (bits > 83886080000) return `${((bits = (bits * 1.1641532182693481e-6 + .5) | 0) / 10000) | 0}${p4(bits % 10000)} GiB`;
-		  if (bits >= 8589934592) return `${((bits = (bits * 1.1920928955078125e-6 + .5) | 0) / 10) | 0}.${bits % 10} MiB`;
-        if (bits > 8388608) return `${((bits = (bits * 1.1920928955078125e-3 + .5) | 0) / 10000) | 0}${p4(bits % 10000)} MiB`;
-        if (bits > 8192) return `${((bits = (bits * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bits % 100]} KiB`;
-        return `${(bits * 0.125 + .5) | 0} B`;
+        if (bits > 83886080000) return `${(bits * 1.1641532182693481e-10).toFixed(4)} GiB`;
+		if (bits >= 8589934592) return `${(bits / 8388608).toFixed(1)} MiB`;
+        if (bits > 8388608) return `${(bits / 8388608).toFixed(4)} MiB`;
+        if (bits > 8192) return `${(bits / 8192).toFixed(2)} KiB`;
+        return `${Math.round(bits / 8)} B`;
     }
 
   // “官方值 | 积分值”双轨文本，以积分值决定用哪个单位，这样数值的微小变化容易看出来；而等到长期跑的时候，时间积累到了，大多数时候日用表现正常、不能让短期影响持续
   function fVD(bitsIntegral, bitsOfficial) {
-        if (bitsIntegral > 8796093022208) return `${((bitsOfficial = (bitsOfficial * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsOfficial % 10000)} | ${((bitsIntegral = (bitsIntegral * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsIntegral % 10000)} TiB`;
+        if (bitsIntegral > 8796093022208) return `${(bitsOfficial * 1.1368683772161603e-13).toFixed(4)} | ${(bitsIntegral * 1.1368683772161603e-13).toFixed(4)} TiB`;
         if (bitsIntegral > 83886080000) return `${(bitsOfficial * 1.1641532182693481e-10).toPrecision(5)} | ${(bitsIntegral * 1.1641532182693481e-10).toPrecision(5)} GiB`;
-		  if (bitsIntegral > 8388608000) return `${((bitsOfficial = (bitsOfficial * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} MiB`;
-        if (bitsIntegral > 8388608) return `${((bitsOfficial = (bitsOfficial * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsIntegral % 1000)} MiB`;
-        if (bitsIntegral > 8192) return `${((bitsOfficial = (bitsOfficial * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsOfficial % 100]} | ${((bitsIntegral = (bitsIntegral * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} KiB`;
-        return `${(bitsOfficial * 0.125 + .5) | 0} | ${(bitsIntegral * 0.125 + .5) | 0} B`;}
+		if (bitsIntegral > 8388608000) return `${(bitsOfficial * 1.1920928955078125e-7).toFixed(3)} | ${(bitsIntegral * 1.1920928955078125e-7).toFixed(2)} MiB`;
+        if (bitsIntegral > 8388608) return `${(bitsOfficial * 1.1920928955078125e-7).toFixed(3)} | ${(bitsIntegral * 1.1920928955078125e-7).toFixed(3)} MiB`;
+        if (bitsIntegral > 8192) return `${(bitsOfficial * 0.0001220703125).toFixed(2)} | ${(bitsIntegral * 0.0001220703125).toFixed(2)} KiB`;
+        return `${Math.round(bitsOfficial * 0.125)} | ${Math.round(bitsIntegral * 0.125)} B`;}
 
   // 单字母单位的紧凑流量文本（B / K / M / G）。要么简洁，要么完整，所以不写“MB”这种半吊子。
   function fSV(bits) { //要偷懒或者简洁易读，就完整一点，不要弄个挂MB实则1024又不正确、又高不成低不就的偷一半懒；GNU本身也支持这种单字母UI写法.
     if (bits >= 84607500288) return `${(bits * 1.1641532182693481e-10).toPrecision(4)}G`;
-	if (bits > 8388608000) return `${(bits * 1.1920928955078125e-7 + .5) | 0}M`;
+	if (bits > 8388608000) return `${Math.round(bits * 1.1920928955078125e-7)}M`;
     if (bits > 8388608) return `${(bits * 1.1920928955078125e-7).toPrecision(4)}M`;
-    if (bits >= 8192) return `${((bits = (bits * 0.001220703125 + .5) | 0) / 10) | 0}.${bits % 10}K`;
-    return `${(bits * 0.125 + .5) | 0}B`;}
+    if (bits >= 8192) return `${(bits / 8192).toFixed(1)}K`;
+    return `${Math.round(bits / 8)}B`;}
 
   // 秒 → “X天X时X分X秒”。刻意不用 %，实测这种减法写法更快。
   function fOT(totalSec) {
-        if ((totalSec |= 0) < 0) return "";
-        const d = (totalSec / 86400) | 0, h = ((totalSec -= d * 86400) / 3600) | 0, m = ((totalSec -= h * 3600) / 60) | 0;
-        return d > 0 ? `${d}天${h}时${m}分${totalSec - m * 60}秒` : `${h}小时${m}分${totalSec - m * 60}秒`;} //跑过测试，这种写法实质性能较优
+		totalSec = totalSec | 0;
+        if (totalSec < 0) return "";
+		const d = (totalSec / 86400) | 0;
+		let r = totalSec - d * 86400;
+		const h = (r / 3600) | 0;
+		r = r - h * 3600;
+		const m = (r / 60) | 0;
+		const s = r - m * 60;
+        return d > 0 
+        ? `${d}天${h}时${m}分${s}秒` 
+        : `${h}小时${m}分${s}秒`;} //跑过测试，这种写法实质性能较优
 
   // 解析官方的 <tag> … <Instance><ParaName>…</ParaName><ParaValue>…</ParaValue> … </Instance> 结构
-  const _macC = Object.create(null); let _macN = 0; // MAC 集合几乎固定，微型缓存免去每帧重复 trim/toLowerCase/replaceAll（快 约10.4 倍）
   function nM(m) {
-    if (!m) return '';
-    const r = _macC[m];
-    if (r !== undefined) return r;
-    if (!(++_macN & 255)) for (const k in _macC) delete _macC[k];
-    return _macC[m] = m.trim().toLowerCase().replaceAll('-', ':');
+    return m ? m.trim().toLowerCase().replaceAll('-', ':') : '';
   }
 
   const UNESC_MAP = { '&#32;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' }; // &#39; 来自 escapeHTML 拼的 Mesh 假 XML
   function parseXml(xmlStr, tag) {
     if (!xmlStr) return [];
-    const list = [], a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
+    let list = [], a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
     if (a < 0 || b < 0) return list;
-    const body = xmlStr.slice(a + tag.length + 2, b), rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
-    let o = Object.create(null), has = 0, m;
-    while ((m = rx.exec(body)) !== null) {
-      if (m[1] !== undefined) {
-        o[m[1]] = m[2].includes('&') ? m[2].replace(/&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, k => UNESC_MAP[k]) : m[2];
-        has = 1;
-      } else if (has) {
-        list.push(o); o = Object.create(null); has = 0;
+    const body = xmlStr.slice(a + tag.length + 2, b);
+    let instRx = /<Instance>([\s\S]*?)<\/Instance>/g, pRx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>/g, im;
+    while ((im = instRx.exec(body)) !== null) {
+      let o = Object.create(null), pm;
+      while ((pm = pRx.exec(im[1])) !== null) {
+        o[pm[1]] = pm[2].includes('&') ? pm[2].replace(/&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, m => UNESC_MAP[m]) : pm[2];
       }
+      list.push(o);
     }
     return list;
   }
   // ---[4]------------------------ 样式注入 ------------------------
   // 分组顺序即层叠顺序，改动前请留意后面的规则会覆盖前面的同级选择器。
-  (document.head || document.documentElement).appendChild(Object.assign(document.createElement('style'), { innerHTML: `.config-item{
+  const st = document.createElement('style');
+  st.innerHTML = `.config-item{
         clear:both;}.config-item-box{display:flex!important;
         align-items:stretch!important;padding-bottom:
         12px!important;}.config-item .logo{width:33%!important;
@@ -356,7 +349,8 @@ const WAN_COMPAT = [
     .gege-section:last-child{margin-bottom:0;}.gege-list-container .config-title{font-size:16px!important;font-weight:bold!important;color:#333!important;margin:15px 0 10px 0!important;padding-bottom:5px!important;}.gege-list-container .gege-section:first-child .config-title{margin-top:0!important;}.gege-empty-state{color:#999!important;font-size:14px!important;padding:0 0 15px 5px!important;border-bottom:1px solid #f0f0f0!important;margin-bottom:5px!important;}.gege-list-item{background-color:transparent!important;border-bottom:1px solid #f0f0f0!important;padding:15px 10px!important;margin-bottom:0!important;border-radius:0!important;}
     .gege-list-item:last-child{border-bottom:none!important;}#zte-geek-board{contain:layout;background-color:transparent!important;border-left:4px solid #0059fa!important;border-radius:0!important;padding:5px 0 5px 15px!important;margin:10px 0 15px 0!important;box-shadow:none!important;border-bottom:1px solid #f0f0f0!important;font-size:14px;display:flex;flex-direction:column;gap:6px;padding-bottom:15px!important;}#gege-global-overlay #zte-geek-board.geek-frozen-pane{position:sticky!important;top:0px!important;z-index:100!important;background-color:#f3f4f5!important;margin-top:0!important;padding-top:15px!important;box-shadow:0 10px 15px -3px rgba(0,0,0,0.05)!important;border-radius:0 0 8px 8px!important;}.gege-pin{cursor:pointer;font-size:11px;filter:grayscale(100%);opacity:0.5;transition:transform 0.2s;margin-left:2px;}
     .gege-pin.active{filter:none;opacity:1;transform:scale(1.1);}#gege-global-overlay{position:fixed;top:0;right:0;bottom:0;background:#f3f4f5;z-index:9999;overflow-y:auto;padding-bottom:50px;left:0;transition:left 0.3s ease;}@media (min-width: 1025px) and (orientation: landscape){#gege-global-overlay{left:max(15%, 240px);}}@media (max-width: 768px){.geek-right-box:has(#gb-wan-zero-up),.geek-right-box:has(#gb-cur-up-vol){display:none!important}.gege-list-item{padding:12px 10px!important}.config-item-box{position:relative!important;flex-direction:column!important;padding-bottom:0!important}.config-item .info,.config-item .logo,.config-item .speed{width:100%!important;border:none!important;padding:0!important;position:static!important}.config-item .dev-intro{min-height:auto!important;justify-content:center!important;padding-right:108px!important}.config-item .logo{padding-bottom:4px!important;position:relative!important}.gege-rssi{position:absolute!important;left:25px;top:calc(50% - 29px);transform:translate(-50%,-100%);font-size:11px!important;line-height:1.2;z-index:1}.gege-online-time{white-space:nowrap}.gege-online-time::before{content:none!important}.t-row{white-space:nowrap}.config-item .info{flex-direction:column!important;margin:0 0 6px 0!important;gap:2px!important}.dev-ip{position:absolute!important;top:0!important;right:0!important;font-size:11px!important;background:#e0e8f5;color:#0059fa!important;padding:2px 6px!important;border-radius:4px;font-weight:bold;line-height:1.2;z-index:20;width:auto!important;display:flex!important;flex-direction:column;align-items:flex-end}.dev-number{width:auto!important;margin:0!important;font-size:11px!important}.gege-via{display:block!important;font-size:10px!important;line-height:1.3!important;max-width:92px;overflow:hidden;text-overflow:ellipsis}.gege-ratio-box{width:100%!important;margin-top:2px!important;margin-bottom:0!important}.gege-down-box{width:100%!important;margin-top:2px!important}#zte-geek-board{padding:8px!important;gap:0!important;font-size:11.5px!important}.geek-row{height:auto!important;flex-wrap:wrap!important;margin-bottom:4px!important;justify-content:flex-start!important;gap:2px 6px!important;line-height:1.3!important}.geek-label{width:auto!important;min-width:60px!important;font-size:11.5px!important;flex:0 0 auto!important}.geek-val-box{width:auto!important;flex:1 1 0%!important;display:flex!important;flex-wrap:wrap!important;margin-left:0!important;gap:2px 6px!important}.geek-fixed-width{width:auto!important}.geek-right-box{width:100%!important;flex:0 0 100%!important;text-align:left!important;font-size:11.5px!important;margin-top:2px!important;margin-left:0!important}.gege-list-container{padding:8px!important}.zte-enhance-speed{gap:4px!important}}#zte-geek-board{position:relative!important;overflow:visible!important;}#gege-speed-chart{position:absolute;z-index:25;box-sizing:border-box;cursor:move;user-select:none;touch-action:none;container-type:inline-size;left:max(520px,52%);top:2px;width:clamp(320px,30%,650px);height:112px;}@media (max-width:768px){#gege-speed-chart{left:10px;width:clamp(180px,calc(100% - 20px),320px);height:96px}}#gege-speed-chart canvas{display:block;width:100%;height:100%;}.gege-chart-head,.gege-chart-foot{position:absolute;left:clamp(28px,8%,36px);right:8px;display:flex;align-items:center;pointer-events:none;font:bold clamp(9px,2.1cqw,11px) system-ui,sans-serif;white-space:nowrap;overflow:hidden;}.gege-chart-head{top:2px;color:#111;gap:8px;}.gege-chart-head [data-gc="range"]{color:#666;font-weight:normal;overflow:hidden;text-overflow:ellipsis;margin-left:auto;}.gege-chart-foot{bottom:4px;justify-content:flex-start;gap:clamp(3px,1.1cqw,12px);}.gege-chart-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis;}.gc-up{color:#ff4c00;flex:0 1 auto;}.gc-down{color:#0b5;flex:0 1 auto;}.gc-extra{color:#666;text-align:right;margin-left:auto;flex:1 1 0;min-width:0;}#gege-speed-chart .gege-chart-resize{position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;border-right:3px solid #0059fa;border-bottom:3px solid #0059fa;cursor:nwse-resize;border-radius:2px;}.gege-via{order:1;color:#9b72cf;font-size:12px;font-weight:bold;white-space:nowrap;}.gege-online-time:not(:empty)::before{content:'在线：'}@media (max-width:768px){.geek-val-box>span:has(#gb-wan-up-bps),.geek-right-box:has(#gb-wan-up-bps),#gb-pwan-bps-container,.geek-right-box:has(#gb-wc-pu){display:none!important}.geek-val-box>span:has(#gb-wan-up-vol),.geek-val-box>span:has(#gb-ratio-display){flex-basis:100%;margin-left:0!important}.geek-label{min-width:88px!important}.config-item .dev-intro .gege-up-box{width:auto!important;margin-right:-108px!important}.gege-up-box .t-row>span{white-space:nowrap}}
-    ` }));
+    `;
+  (document.head || document.documentElement).appendChild(st);
   window.gegeRenderedMacs = new Set();
 
   // ---[5]------------------------ 核心采样引擎 refreshSpeedData ------------------------
@@ -371,11 +365,11 @@ const WAN_COMPAT = [
         wT = await gWT(); n = performance.now();}
       window.__gLWT = wT; // 保障解耦模式全局缓存不丢失
       // LAN 帧比 WAN 帧稀疏：lCxtT 与上次处理的相同，说明这是同一份 LAN 数据的重复使用
-      const lanNow = lCxtT ?? n,
+      let lanNow = lCxtT ?? n,
         新LAN帧 = lCxtT === null || lCxtT !== lCxtProcessedT,
          lanDt = lCxtT !== null && lCxtProcessedT !== null && 新LAN帧 ? Math.min((lanNow - lCxtProcessedT) * .001, CONFIG.forceMeshMode & 2 ? 30 : CONFIG.lanRefreshInterval) : CONFIG.lanRefreshInterval;
       // ---- 1. WAN 瞬时速率 ----
-      const cI = Object.create(null), cArr = []; let cWU, cWD, u2 = 0, d2 = 0; // cI：MAC → 本帧设备；cArr：扁平数组避免 3 遍 for..in
+      let cWU, cWD, u2 = 0, d2 = 0, cI = Object.create(null); // cI：MAC → 本帧读到的设备信息
       if (!wanCompat) {
         const wI = parseXml(wT, 'OBJ_HOME_BASICINFO_ID')[0] || {};
         S.hasW2 = wI.DualWANEnable === '1';
@@ -406,28 +400,39 @@ const WAN_COMPAT = [
         S.pL = parseXml(lCxt, "OBJ_CLIENTS_ID"); S.pLC = lCxt;
         for (const d of S.pL) if (d.MACAddress) { d.m = nM(d.MACAddress); d.u = s2b(d.UpRate); d.dn = s2b(d.DownRate); d.uT = (+d.UpThroughput || 0) * 8000; d.dT = (+d.DownThroughput || 0) * 8000; d.on = +(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0); d.nm = d.AliasName || d.HostName || d.DisplayedPictureName || ""; } // 官方累计流量 KB → bit
       }
-      const rm = window.gegeRenderedMacs; let iD = !!window.gegeForceUIRedraw;
       for (const d of S.pL) if (d.m) {
-        const entry = { m: d.m, upRate: d.u, dnRate: d.dn, iface: d.Interface || "", offUp: d.uT, offDn: d.dT, onSec: d.on, name: d.nm, ip: d.IPAddress || "", s: null }; // s 稍后指向 S.cls[m]
-        if (!cI[d.m]) { if (!iD && !rm.has(d.m)) iD = !0; cArr.push(entry); }
-        cI[d.m] = entry;
+        cI[d.m] = { upRate: d.u, dnRate: d.dn, iface: d.Interface || "", offUp: d.uT, offDn: d.dT, onSec: d.on, name: d.nm, ip: d.IPAddress || "", s: null }; // s 稍后指向 S.cls[m]
         cSU += d.u; cSD += d.dn;
       }
       // ---- 4. 判断设备列表是否需要重绘 ----
-      if (!iD && cArr.length !== rm.size) iD = !0;
-      const ol = S.ol || (S.ol = document.getElementById('gege-global-overlay'));
+      let ol = document.getElementById('gege-global-overlay'),
+        cM = Object.keys(
+          cI),
+        rm = window.gegeRenderedMacs,
+        iD = window.gegeForceUIRedraw || (cM.length !== rm.size);
+      if (!iD && cM.length > 0) {
+        for (let i = 0; i <
+          cM.length; i++) {
+          if (!rm.has(cM[i])) {
+            iD = !0;
+            break;
+          }
+        }
+      }
+      const olOn = ol?.style.display === 'block';
       if (iD) {
         for (let m in S.cls) if (!cI[m]) { // 已经下线的设备：把最后一段速率按半个周期补进积分，然后速率清零
-          const cS = S.cls[m]; let dt = (lanNow - cS.lUT) * .001;
+          let cS = S.cls[m], dt = (lanNow - cS.lUT) * .001;
           if (dt > lanDt) dt = lanDt; dt *= .5;
           cS.intUp += cS.upR * dt;
           cS.intDn += cS.dnR * dt;
           cS.upR = cS.dnR = 0;
         }
       }
-      if (ol?.style.display === 'block' && (iD || !ol.querySelector('.gege-list-item'))) {
+      if (olOn && (iD || !ol.querySelector('.gege-list-item'))) {
         bVD(ol);
-        window.gegeRenderedMacs = new Set(Object.keys(cI));
+        window.gegeRenderedMacs = new Set(
+          cM);
         window.gegeForceUIRedraw = !1;
       }
       // ---- 5. WAN 主线路积分 ----
@@ -444,14 +449,14 @@ const WAN_COMPAT = [
         S.wLT = n;
       }
       // ---- 6. 读档（readSaveData = 2）：只在第一帧加载一次本地快照 ---- 快照早于最近一次清零，就视为作废
-      if (CONFIG.readSaveData === 2 && !S.snapLoaded) { try { const sp = typeof GM_getValue !== 'undefined' ? GM_getValue('ha_snapshot') : null; S.snap = sp && sp.timestamp > (typeof GM_getValue !== 'undefined' ? (GM_getValue('gege_reset_ms', 0) || 0) : 0) ? sp : {}; if(S.snap.global) { S.wTotUp = S.wTotUp === 0 ? S.snap.global.wan_up || 0 : S.wTotUp; S.wTotDn = S.wTotDn === 0 ? S.snap.global.wan_down || 0 : S.wTotDn; S.lTotUp = S.lTotUp === 0 ? S.snap.global.lan_integral_up || 0 : S.lTotUp; S.lTotDn = S.lTotDn === 0 ? S.snap.global.lan_integral_down || 0 : S.lTotDn; } WC.u = S.snap.wc_up; WC.d = S.snap.wc_down; } catch(e){console.warn(e);} S.snapLoaded = !0; }
+      if (CONFIG.readSaveData === 2 && !S.snapLoaded) { try { let sp = typeof GM_getValue !== 'undefined' ? GM_getValue('ha_snapshot') : null; S.snap = sp && sp.timestamp > (typeof GM_getValue !== 'undefined' ? (GM_getValue('gege_reset_ms', 0) || 0) : 0) ? sp : {}; if(S.snap.global) { S.wTotUp = S.wTotUp === 0 ? S.snap.global.wan_up || 0 : S.wTotUp; S.wTotDn = S.wTotDn === 0 ? S.snap.global.wan_down || 0 : S.wTotDn; S.lTotUp = S.lTotUp === 0 ? S.snap.global.lan_integral_up || 0 : S.lTotUp; S.lTotDn = S.lTotDn === 0 ? S.snap.global.lan_integral_down || 0 : S.lTotDn; } WC.u = S.snap.wc_up; WC.d = S.snap.wc_down; } catch(e){console.warn(e);} S.snapLoaded = !0; }
       // ---- 7. 逐设备：建档 / 官方计数器恢复状态机 / 速率合法性检查 ----
       // 同一接口（如同一个 Wi-Fi 频段）下的设备由路由器同时刷新，下面记录“本轮被刷新过的接口”
       const 本轮刷新接口 = lCxtT !== null && 新LAN帧 ? new Set() : null;
       const hid = 本轮刷新接口 && window.gegeHiddenDevices;
       const 有Mesh = 本轮刷新接口 !== null && (CONFIG.forceMeshMode === 2 || window.gegeLastMeshDevCount > 0 || Object.keys(hid).length > 0);
-      for (let i = 0; i < cArr.length; i++) {
-        const cC = cArr[i], m = cC.m; let cS = S.cls[m];
+      for (let m in cI) {
+        let cC = cI[m], cS = S.cls[m];
         if (!cS) { // 第一次见到这台设备：建档；readSaveData 为 1 或 3 时，把路由器后台已有的累计值直接当作本期流量的起点
           const spD = (CONFIG.readSaveData === 2 && S.snap && S.snap.devices && S.snap.devices[m]) || null;
           cS = S.cls[m] = {
@@ -460,14 +465,14 @@ const WAN_COMPAT = [
             uB: (CONFIG.readSaveData === 1 || CONFIG.readSaveData === 3) ? 0 : (spD ? cC.offUp - (spD.up || 0) : cC.offUp),
             dB: (CONFIG.readSaveData === 1 || CONFIG.readSaveData === 3) ? 0 : (spD ? cC.offDn - (spD.down || 0) : cC.offDn),
             lU: cC.offUp, lD: cC.offDn, aR: 0, dpU: 0, dpD: 0,
-            oU: cC.offUp, oD: cC.offDn, hU: new Uint32Array(32), hD: new Uint32Array(32), hIdx: 0,
+            oU: cC.offUp, oD: cC.offDn, hU: new Float64Array(32), hD: new Float64Array(32), hIdx: 0,
             ifc: cC.iface, name: cC.name || spD?.name || m, ip: cC.ip || spD?.ip || '', // 真实流量；ip 是最后一次见到的
             // 下面这些原本是运行中按条件追加的；一次写全，所有设备共用一个隐藏类。会反复写小数的给 0（原地改写不分配），靠“有没有值”判断的给 undefined
             onS: 0, qU: 0, qD: 0, zEU: 0, zED: 0, zUC: 0, zDC: 0, dbC: 0,
             rssi: undefined, lRs: undefined, via: undefined, viaMac: undefined, phy: undefined, haOff: undefined
           };
         } else {
-          const dU = cC.offUp - cS.lU, dD = cC.offDn - cS.lD;
+          let dU = cC.offUp - cS.lU, dD = cC.offDn - cS.lD;
           if (dU < 0 || dD < 0) { // 官方累计值回退：把负增量并进基线与原点（保持周期流量连续），记下回退前的值
             if (dU < 0) { cS.uB += dU; cS.oU += dU; cS.dpU = cS.lU; }
             if (dD < 0) { cS.dB += dD; cS.oD += dD; cS.dpD = cS.lD; }
@@ -530,9 +535,9 @@ const WAN_COMPAT = [
       }
       S.lInstUp = cSU; S.lInstDn = cSD;
       // ---- 9. 逐设备积分：速率变了，或同接口的其他设备刚被路由器刷新过，就结算一次 ----
-      for (let i = 0; i < cArr.length; i++) {
-        const cC = cArr[i], cS = cC.s;
-        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || cS.aR === 0 && (!有Mesh || !hid[cC.m]) && 本轮刷新接口?.has(cC.iface)) {
+      for (const m in cI) {
+        let cC = cI[m], cS = cC.s;
+        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || cS.aR === 0 && (!有Mesh || !hid[m]) && 本轮刷新接口?.has(cC.iface)) {
           const ms = lanNow - cS.lUT;
           if (cS.upR > 0) { cS.intUp += (cS.upR + cC.upRate) * ms * 0.0005; }
           else if (cC.upRate > 0) { const eU = cC.upRate * lanDt * 0.5; cS.intUp += eU; cS.zEU = (cS.zEU || 0) + eU; cS.zUC = (cS.zUC || 0) + 1; }
@@ -547,8 +552,8 @@ const WAN_COMPAT = [
       if (lCxtT !== null && 新LAN帧) lCxtProcessedT = lCxtT;
       S.wInstUp = cWU;
       S.wInstDn = cWD;
-      rUI(cWU, cWD, cSU, cSD, cI, cArr);
-      if (ol?.style.display === 'block') {
+      rUI(cWU, cWD, cSU, cSD, cI);
+      if (olOn) {
         S.lTick = (S.lTick + 1) & ((CONFIG.信号强度刷新周期 << 3) - 1);
         if ((S.lTick & (CONFIG.信号强度刷新周期 - 1)) === 1 && CONFIG.forceMeshMode !== 2) fRSSI();
         if (S.lTick === 1) fPHY();
@@ -562,15 +567,22 @@ const WAN_COMPAT = [
   // ---[6]------------------------ 周期结算与 CSV 导出 ------------------------
   // 周期判断线的计算在 [3] 的 S.calcTime
   function buildCSV() {
-    const csvRow = a => a.map(v => `"${(typeof v === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(v) ? "'" + v : String(v ?? '')).replaceAll('"', '""')}"`).join(','); // RFC 4180 加引号 + 公式注入防护
+    const csvQ = s => `"${s.replaceAll('"', '""')}"`; // RFC 4180：字段整体加引号，内部双引号翻倍
+    const csvE = v => {
+      let s = String(v ?? '');
+      if (typeof v === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(s)) s = "'" + s;
+      return csvQ(s); };
+
+    const csvRow = a => a.map(csvE).join(','); // 字符串公式防护
+    const csvRowT = a => a.map(v => csvQ(String(v ?? ''))).join(','); // 仅限脚本自带的可信常量行分节标记
     return ((sp, now, start) => '\uFEFF' + [
       csvRow([`哥哥科技 硬路由 NPU 增强系列：专用组件 ${版本号} 生成`]),
       csvRow([`统计周期：${new Date(start + CONFIG.时区补偿).toISOString().replace('T', ' ').slice(0, 19)} 至 ${new Date(now + CONFIG.时区补偿).toISOString().replace('T', ' ').slice(0, 19)} (UTC${CONFIG.时区补偿 > 0 ? '+' : ''}${CONFIG.时区补偿 / 3600000})${CONFIG.readSaveData === 1 ? ' （含路由器后台读档）' : ''}`]),
-      '"--- [全局统计] ---"',
+      csvRowT(['--- [全局统计] ---']),
       csvRow(['WAN总上传(bit)','WAN总下载','高精全局上行','高精全局下行','LAN积分总上行','LAN积分总下行','本次在线总上行','本次在线总下行(b)']),
       csvRow([Math.round(sp.global?.wan_up||0),Math.round(sp.global?.wan_down||0),Math.round(sp.global?.lan_high_up||0),Math.round(sp.global?.lan_high_down||0),Math.round(sp.global?.lan_integral_up||0),Math.round(sp.global?.lan_integral_down||0),Math.round(sp.global?.lan_off_up||0),Math.round(sp.global?.lan_off_down||0)]),
       '',
-      '"--- [设备明细] ---"',
+      csvRowT(['--- [设备明细] ---']),
       csvRow(['设备名称','MAC地址','IP地址','状态/接口','高精上行','高精下行','积分上行','积分下行','官方上行','官方下行']),
       ...Object.entries(sp.devices || {}).map(d => csvRow([d[1].name,d[0],d[1].ip,d[1].status,Math.round(d[1].up||0),Math.round(d[1].down||0),Math.round(d[1].integral_up||0),Math.round(d[1].integral_down||0),Math.round(d[1].raw_up||0),Math.round(d[1].raw_down||0)])),
       '',
@@ -586,9 +598,9 @@ const WAN_COMPAT = [
   // 结算：导出 CSV（下载 + 弹窗备份）→ 记录结算时间 → 清零所有累计量 → 重新计算下个周期的时间点
 function doSettle(nowMs) {
     S._RST = !0; // 防重入锁
-    const csv = buildCSV(), a = document.createElement('a');
+    let csv = buildCSV(), a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8;'})); a.download = `哥哥科技_路由器统计数据导出_${new Date(nowMs + CONFIG.时区补偿).toISOString().slice(2, 19).replace(/[-:]/g, '').replace('T', '_')}_${nowMs}.csv`; a.click(); // 文件
-    const w = window.open('about:blank', '_blank'); // 结算弹窗：下载按钮失败时可以复制 CSV 文本手动保存
+    let w = window.open('about:blank', '_blank'); // 结算弹窗：下载按钮失败时可以复制 CSV 文本手动保存
     if (w) {
       w.document.write(`<!DOCTYPE html><html><head><title>流量结算备份</title></head><body style="background:#f3f4f5;font-family:system-ui,sans-serif;padding:40px 20px;color:#333;"><div style="background:#fff;padding:30px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.05);max-width:850px;margin:0 auto;"><h2 style="color:#0059fa;margin-top:0;border-bottom:2px solid #f0f0f0;padding-bottom:15px;">本次数据结算周期已结束</h2><p style="font-size:14px;line-height:1.7;color:#555;"><b>哥哥科技提示您：</b>请点击下方下载按钮将 CSV 报表保存到本地。<br>若下载失败，请点击复制按钮，新建文本文档粘贴后将拓展名改为 .csv 即可。</p><button id="dl-btn" style="background:#0059fa;color:#fff;border:none;padding:12px 24px;border-radius:6px;font-weight:bold;cursor:pointer;margin-right:10px;">📥 再次下载 CSV</button><button id="cp-btn" style="background:#4caf50;color:#fff;border:none;padding:12px 24px;border-radius:6px;font-weight:bold;cursor:pointer;">📋 一键复制内容</button><div style="background:#282c34;color:#abb2bf;padding:15px;border-radius:8px;overflow-x:auto;margin-top:20px;"><pre id="csv-data" style="margin:0;font-size:13px;line-height:1.5;"></pre></div></div><script>document.getElementById('dl-btn').onclick=function(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([document.getElementById('csv-data').textContent],{type:'text/csv;charset=utf-8;'}));a.download='哥哥科技_路由器统计数据补下_${nowMs}.csv';a.click();};document.getElementById('cp-btn').onclick=function(){let t=document.createElement('textarea');t.value=document.getElementById('csv-data').textContent;document.body.appendChild(t);t.select();try{document.execCommand('copy');alert('复制成功！');}catch(e){alert('复制失败，请手动全选复制');}document.body.removeChild(t);};</script></body></html>`);
       w.document.getElementById('csv-data').textContent = csv;
@@ -598,7 +610,7 @@ function doSettle(nowMs) {
     S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn = S.wZEU = S.wZED = S.wZEUC = S.wZEDC = S.lwTU = S.lwTD = 0; // 内存原地清零；lwTU 不清的话下一个窗口的平均速率会算成负数
     Phys.tU = Phys.tD = Phys.zEU = Phys.zED = Phys.zEUC = Phys.zEDC = 0; for (const k in Phys.p) Phys.p[k].tU = Phys.p[k].tD = 0; // 物理口和逻辑 WAN 同一个周期起点：内外网比取两者平均，外网计数器首帧也从这里借起点
     S.lLT = performance.now();
-    for (let k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (let k in S.cls) { let s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
     document.getElementById('gb-w-bnr')?.remove(); // 预警横幅
     S.calcTime(Math.max(nowMs, S.Force_MS - CONFIG.自动导出 * 60000 + 1000) + CONFIG.时区补偿); // 瞬间算出下月/下周新判断线
     window.gegeForceUIRedraw = !0; // 重绘 UI
@@ -620,24 +632,29 @@ const calcStageRatio = (W, L_int, L_hp) => {
 
   // ---[7]------------------------ 可视化部件：火花线 / 图标 / 信号 / 总速率曲线 ------------------------
   // 火花线：取 32 点环形缓冲里最近 16 个采样（从旧到新），按 maxValue 缩放到 ▂~█ 八档
-const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), _spBuf = new Uint16Array(16), SP_EMPTY = '                ';
+const SPRK = [' ', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+const RS_T = [-23, -34, -40, -55]; // 信号图标的档位门槛
 // 设备卡片的节点与数值缓存（it._gege）的模板：每张卡片都从它复制，所有卡片共用一个隐藏类。
 // uRSSI、uPHY、rUI 各自往里写的顺序不同，按需追加的话每张卡片形状不一，rUI 逐卡读缓存会退化成超多态。
 // 数值键初值 -1、字符串键 undefined：保证第一帧的“有没有变”判断一定成立
 const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, logo: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rssiNode: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, viaNode: undefined, zBadge: undefined,
-  kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kOn: -1, vIU: -1, vOU: -1, vID: -1, vOD: -1, qU: -1, qD: -1, zK: -1, kC: undefined, kCol: undefined, pt: undefined, spU: undefined, spD: undefined, sv: undefined, rv: undefined };
-      function getSpark(ringArr, headIdx, maxVal) { // 16 码点一次直出扁平字符串，免 16 次 ConsString 拼接（快约 2.89 倍），据说单线程程序快=省CPU？那就不顾虑了。我要的是节约性能不狭义等于高跑分！
-        const k = 7 / maxVal;
-        for (let i = 0; i < 16; i++) {
-          const v = ringArr[(headIdx - 15 + i) & 31];
-          _spBuf[i] = SPRK_CC[v < 4 ? 0 : Math.min(7, Math.max(1, (v * k) | 0))]; // 1/2/3 是拦截、漫游、异常的哨兵值，按无流量画
+  kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kC: undefined, kCol: undefined, pt: undefined, spU: undefined, spD: undefined, sv: undefined, rv: undefined };
+      function getSpark(ringArr, headIdx, maxVal) {
+        let s = "", k = 7 / maxVal;
+        for (let i = 16; i--; ) {
+          let v = ringArr[(headIdx - i) & 31];
+          s += SPRK[v < 4 ? 0 : Math.min(7, Math.max(1, (v * k) | 0))]; // 1/2/3 是拦截、漫游、异常的哨兵值，按无流量画
         }
-        return String.fromCharCode(_spBuf[0], _spBuf[1], _spBuf[2], _spBuf[3], _spBuf[4], _spBuf[5], _spBuf[6], _spBuf[7], _spBuf[8], _spBuf[9], _spBuf[10], _spBuf[11], _spBuf[12], _spBuf[13], _spBuf[14], _spBuf[15]);
+        return s;
       }
   // ---- 图标 ----
+      // RJ45 口：颜色表示协商速率档位
+      const gRSvg = c => `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`;
+      // 光口（SFP）
+      const gSFPSvg = c => `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="24" width="80" height="52" rx="4" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4"/><path d="M18 32H38V38H62V32H82V68H65V62H35V68H18Z" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M27 43H73M27 50H73M27 57H73" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/></svg>`;
       // Wi-Fi 信号图标：RSSI 越强，图形越饱满；极差时换成带 ! ? ✖ 的告警样式：圆点环偏左，右侧挂一个符号
       const gWSvg = r => {
-        const c = r > -24 ? '#4caf50' : r > -35 ? '#9c27b0' : '#0059fa';
+        let c = r >= -23 ? '#4caf50' : r >= -34 ? '#9c27b0' : '#0059fa';
         if (r >= -40) return `<svg viewBox="0 0 100 100" width="45" height="45"><path d="M 50,85 L 10,35 A 65,65 0 0,1 90,35 Z" fill="${c}"/></svg>`;
         if (r >= -45) return `<svg viewBox="0 0 100 100" width="45" height="45"><path d="M 50,85 L 10,35 A 65,65 0 0,1 90,35 Z" fill="#e0e0e0"/><path d="M 50,85 L 18,45 A 50,50 0 0,1 82,45 Z" fill="${c}"/></svg>`;
         if (r >= -49) return `<svg viewBox="0 0 100 100" width="45" height="45"><path d="M 50,85 L 10,35 A 65,65 0 0,1 90,35 Z" fill="#e0e0e0"/><path d="M 50,85 L 23,51 A 43,43 0 0,1 77,51 Z" fill="${c}"/></svg>`;
@@ -653,8 +670,8 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       // 有线口图标：按协商速率档位选择，档位 4 是带金色引脚的高速口
       const gPSvg = s => {
         if (s === 4) return `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
-        if (s > 0 && s < 4) { const c = ['', '#E7B05C', '#5394CC', '#4CAF50'][s]; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`; }
-        if (s === 5 || s === 6) { const c = s === 5 ? '#5394CC' : '#9C27B0'; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="24" width="80" height="52" rx="4" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4"/><path d="M18 32H38V38H62V32H82V68H65V62H35V68H18Z" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M27 43H73M27 50H73M27 57H73" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/></svg>`; }
+        if (s > 0 && s < 4) return gRSvg(['', '#E7B05C', '#5394CC', '#4CAF50'][s]);
+        if (s === 5 || s === 6) return gSFPSvg(s === 5 ? '#5394CC' : '#9C27B0');
         return `<img src="https://greasyfork.s3.us-east-2.amazonaws.com/pdcy1uwpyn2g8l1vw4mgtlj0cww4" width="45" height="45">`;
       };
   // ---- 信号强度 / 有线口协商速率：写入设备卡片 ----
@@ -665,10 +682,10 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
           if (r = +d.Rssi) c.rssi = r;
           if (d.ParentDeviceMac) { c.via = d.ParentDeviceName; c.viaMac = d.ParentDeviceMac === '00:00:00:00:00:00' ? '' : d.ParentDeviceMac; }
         });
-        if (!S.oDC) return;
-        const fx = S.RSSI频率修正 || 0;
+        const oDC = S.oDC, fx = S.RSSI频率修正 || 0;
+        if (!oDC) return;
         for (let m in S.cls) {
-          const cS = S.cls[m], it = S.oDC[m], lRs = cS.lRs ?? cS.rssi; let rRs = cS.rssi;
+          let cS = S.cls[m], it = oDC[m], rRs = cS.rssi, lRs = cS.lRs ?? rRs;
           if (!it) continue;
           const cache = it._gege ??= { ...GC };
           // 如果值没有返回的话，它会一直显示缓存的旧值。它是顺序本来就是这样子的，不是你专门做了一个防抖动。但是如果反之，为了避免显示缓存，要增加新的逻辑，那就不做。也就是说我们就是顺其自然，代码最简的思维：就是说如果没有新值就把旧值保留的逻辑，那也没有必要。
@@ -677,29 +694,30 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
           // 在其他条件相同的情况下，个人审美认为const比let好。 // 当let对于写文章更方便或者性能更优时，那就用let，不一定非要遵守上面说的const。 // 无论是let还是const，我都不喜欢临时、中间、废物、未复用却为了“看上去有语义”的变量。
           if (cS.via) (cache.viaNode ??= it.querySelector('.dev-ip').appendChild(Object.assign(document.createElement('span'), { className: 'gege-via' }))).textContent = cS.via;
           if (!rRs) continue;
-          if ((((rRs > -24) !== (lRs > -24)) || ((rRs > -35) !== (lRs > -35)) || ((rRs > -41) !== (lRs > -41)) || ((rRs > -56) !== (lRs > -56))) && Math.abs(rRs - lRs) + (cS.dbC || 0) < 5) {
+          if (RS_T.some(t => (rRs >= t) !== (lRs >= t)) && Math.abs(rRs - lRs) + (cS.dbC || 0) <= 4) {
             rRs = lRs; cS.dbC = ((cS.dbC || 0) + 1) & 7;
           } else { cS.dbC = 0; cS.lRs = rRs; }
           const logo = cache.logo ??= it.querySelector('.dev-logo');
           const sv = gWSvg(rRs); // 没变就不重写 innerHTML，免得整棵 SVG 重新解析
           if (logo && cache.sv !== sv) { cache.sv = sv; logo.style.background = 'none'; logo.innerHTML = sv; }
-          const rN = (cache.devIntro ??= it.querySelector('.dev-intro')) && (cache.rssiNode ??= cache.devIntro.querySelector('.gege-rssi'));
+          let dI = cache.devIntro ??= it.querySelector('.dev-intro'), rN = dI && (cache.rssiNode ??= dI.querySelector('.gege-rssi'));
           // 我当然知道这是一个经验公式，我自然也知道RSSI不能简单粗暴的算，哪怕公式中的参数是正确的。不是我不聪明，是因为在实践中，城市里面通常2.4G，它就是体验非常不好。所以将其设置为一个惩罚系数，总比拍脑袋的数字要好的多吧？
           // 针对不同情况进行不同的处理，也是公平的一部分：思政课本上面教过我们这个道理。同时个人认为工程上有个“不更坏原则”：一个东西就算不完美，但是它比之前的解决方案并没有显著更差的地方，权衡后并不能说它不好。主要是要比较这么一个“diff”；你不能因为一个化学学霸只辅导了你的化学，然后没有同时指出你物理作业的问题，就说不能合并这个PR。
-          if (rN) { const p = Math.round((cS.rssi - (cS.ifc === 'wl0' || cS.ifc === 'wl1' || cS.ifc === 'wlan0' || cS.ifc === 'wlan1' ? fx : 0)) * 1.6666666666666667 + 133.33333333333334); const h = `<span style="color:${p < 0 ? '#ff4c00' : 'inherit'}">${p}%</span>, ${cS.rssi}`; if (cache.rv !== h) { cache.rv = h; rN.innerHTML = h; } }
+          if (rN) { let p = Math.round((cS.rssi - (cS.ifc === 'wl0' || cS.ifc === 'wl1' || cS.ifc === 'wlan0' || cS.ifc === 'wlan1' ? fx : 0)) * 1.6666666666666667 + 133.33333333333334); const h = `<span style="color:${p < 0 ? '#ff4c00' : 'inherit'}">${p}%</span>, ${cS.rssi}`; if (cache.rv !== h) { cache.rv = h; rN.innerHTML = h; } }
         }
       }
       function uPHY(dL) { // dL：vue_internet_ethport_data 解析出的网口列表；不传则只刷新界面
         if (dL) for (let m in S.cls) {
-          const cS = S.cls[m];
+          let cS = S.cls[m];
           if (!/^eth\d+$/i.test(cS.ifc || '')) continue;
           cS.phy = +(dL.find(x => x.EthPortAliasName === 'LAN' + cS.ifc.slice(3) || x._InstID === cS.ifc)?.EthPortSpeed || 0);
         }
-        if (!S.oDC) return;
+        const oDC = S.oDC;
+        if (!oDC) return;
         for (let m in S.cls) {
-          const cS = S.cls[m], it = S.oDC[m];
+          let cS = S.cls[m], it = oDC[m];
           if (!it || !/^eth\d+$/i.test(cS.ifc || '')) continue;
-          const cache = it._gege ??= { ...GC }, logo = cache.logo ??= it.querySelector('.dev-logo'), sv = gPSvg(cS.phy);
+          let cache = it._gege || (it._gege = { ...GC }), logo = cache.logo ??= it.querySelector('.dev-logo'), sv = gPSvg(cS.phy);
           if (logo && cache.sv !== sv) { cache.sv = sv; logo.style.background = 'none'; logo.innerHTML = sv; }
         }
       }
@@ -708,7 +726,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         catch (e) { console.warn("[哥哥科技] RSSI 拉取失败:", e.message); }
       }
       async function fPHY() {
-        try { const r = await fetch(`/?_type=vueData&_tag=vue_internet_ethport_data&_=${Date.now()}`); if (r.ok) uPHY(parseXml(await r.text(), "OBJ_ETHPORT_INFO_ID")); }
+        try { let r = await fetch(`/?_type=vueData&_tag=vue_internet_ethport_data&_=${Date.now()}`); if (r.ok) uPHY(parseXml(await r.text(), "OBJ_ETHPORT_INFO_ID")); }
         catch (e) { console.warn("[哥哥科技] PHY 拉取失败:", e.message); }
       }
   // ---- WAN 总速率曲线（环形缓冲 + canvas，可拖动缩放）----
@@ -742,73 +760,50 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         box.addEventListener('pointerup', () => S.拖动图表 = null); box.addEventListener('pointercancel', () => S.拖动图表 = null); box.addEventListener('lostpointercapture', () => S.拖动图表 = null);
         return box;
       }
-      let _gcVal = new Float64Array(4096), _gcIdx = new Int32Array(4096); // 复用的分桶暂存缓冲（每桶存 upMin/upMax/dnMin/dnMax），把 3 遍 8000 点扫描融合成 1 遍
       function 画总速率图(bd) {
-        const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
+        let box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 40 || H < 40) return;
         if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
-        // 绘图区边距(左34 右8 上20 下25)，以及可见数据的范围；顺便统计纵轴上限与平均值
-        const gw = W - 42, gh = H - 45, n = Math.min(S.总图点数, 8000), st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
-        const bins = Math.max(1, Math.min(n, gw));
-        if (n > bins) {
-          if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
-          const sp = n / bins + 1e-9;
-          let a = 0;
-          for (let q = 0; q < bins; q++) {
-            let z = (q + 1) * sp | 0; if (z <= a) z = a + 1;
-            let mnu = S.总上行图[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = S.总下行图[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
-            su += mnu; sd += mnd;
-            for (let k = a + 1; k < z; k++) {
-              const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191];
-              su += u; sd += d;
-              if (u < mnu) { mnu = u; miu = k; } else if (u > mxu) { mxu = u; mau = k; }
-              if (d < mnd) { mnd = d; mid = k; } else if (d > mxd) { mxd = d; mad = k; }
-            }
-            if (mxu > ym) ym = mxu; if (mxd > ym) ym = mxd;
-            _gcVal[q << 2] = mnu; _gcVal[(q << 2) + 1] = mxu; _gcVal[(q << 2) + 2] = mnd; _gcVal[(q << 2) + 3] = mxd;
-            _gcIdx[q << 2] = miu; _gcIdx[(q << 2) + 1] = mau; _gcIdx[(q << 2) + 2] = mid; _gcIdx[(q << 2) + 3] = mad;
-            a = z;
-          }
-        } else {
-          for (let k = 0; k < n; k++) { const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
-        }
+        // 绘图区边距，以及可见数据的范围；顺便统计纵轴上限与平均值
+        let l = 34, r = 8, t = 20, b = 25, gw = W - l - r, gh = H - t - b, n = Math.min(S.总图点数, 8000), st = S.总图点数 - n, ym = 1, su = 0, sd = 0;
+        const AU = S.总上行图, AD = S.总下行图;
+        for (let k = 0; k < n; k++) { const j = (st + k) & 8191, u = AU[j], d = AD[j]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
         // 底板与边框；虚线网格横 5 条、竖 7 条，合成一条路径一次描边（比逐条描边省 CPU，交叉点不再叠色加深）
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
         x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
         x.beginPath();
-        for (let i = 5; i--; ) { const y = 20 + gh * i / 4; x.moveTo(34,y); x.lineTo(W-8,y); }
-        for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
+        for (let i = 5; i--; ) { const y = t + gh * i / 4; x.moveTo(l,y); x.lineTo(W-r,y); }
+        for (let i = 7; i--; ) { const xx = l + gw * i / 6; x.moveTo(xx,t); x.lineTo(xx,H-b); }
         x.stroke();
         x.setLineDash([]);
         // 文字：采样信息、峰谷值、最新值、均值（满 8000 点时用乘 1/8000 代替除法）
         const li = (S.总图点数 - 1) & 8191;
         box._gcMeta.textContent = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
         const rs = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
-        if (box._rs !== rs) { box._rs = rs; box._gcRange.textContent = box._gcRange.title = rs; }
+        if (box._rs !== rs) { box._rs = rs; const rg = box._gcRange; rg.textContent = rs; rg.title = rs; }
         box._gcUp.textContent = `发 ${n ? fBy(S.总上行图[li]) : fBy(0)}`; // 每次采样几乎都变，直接写
         box._gcDown.textContent = `收 ${n ? fBy(S.总下行图[li]) : fBy(0)}`;
         box._gcExtra.textContent = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
-        if (!n) return;
-        const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = gh / ym, yb = H - 25;
-        x.lineWidth = 2.4;
-        if (n > bins) {
-          for (let line = 0; line < 2; line++) {
-            x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
+        // 画一条曲线。点数多于横向像素时按“桶”抽样：每个桶只保留最小值和最大值，按时间先后连接，既不丢尖峰也不糊成一团
+        const DrawingTheLine = (arr, col) => {
+          if (!n) return;
+          x.strokeStyle = col; x.lineWidth = 2.4; x.beginPath();
+          const bins = Math.max(1, Math.min(n, gw | 0)), sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? l : l + gw, ky = gh / ym, yb = H - b; let first = 1;
+          if (bins === n) {
+            for (let k = 0; k < n; k++) { const xx = x0 + sx * k, yy = yb - arr[(st + k) & 8191] * ky; first ? (x.moveTo(xx, yy), first = !1) : x.lineTo(xx, yy); }
+          } else {
+            const sp = n / bins + 1e-9;
             for (let q = 0; q < bins; q++) {
-              const o = (q << 2) + (line << 1), mn = _gcVal[o], mx = _gcVal[o + 1], mi = _gcIdx[o], ma = _gcIdx[o + 1];
-              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - mn * ky) : x.moveTo(x0 + sx * mi, yb - mn * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - mx * ky); }
-              else { q ? x.lineTo(x0 + sx * ma, yb - mx * ky) : x.moveTo(x0 + sx * ma, yb - mx * ky); x.lineTo(x0 + sx * mi, yb - mn * ky); }
+              let a = q * sp | 0, z = (q + 1) * sp | 0, mn = Infinity, mx = -Infinity, mi = a, ma = a; if (z <= a) z = a + 1;
+              for (let k = a; k < z; k++) { let v = arr[(st + k) & 8191]; if (v < mn) { mn = v; mi = k; } if (v > mx) { mx = v; ma = k; } }
+              if (mi <= ma) { first ? (x.moveTo(x0 + sx * mi, yb - mn * ky), first = !1) : x.lineTo(x0 + sx * mi, yb - mn * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - mx * ky); }
+              else { first ? (x.moveTo(x0 + sx * ma, yb - mx * ky), first = !1) : x.lineTo(x0 + sx * ma, yb - mx * ky); x.lineTo(x0 + sx * mi, yb - mn * ky); }
             }
-            x.stroke();
           }
-        } else {
-          for (let line = 0; line < 2; line++) {
-            x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
-            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky);
-            x.stroke();
-          }
-        }
+          x.stroke();
+        };
+        DrawingTheLine(S.总上行图, '#ff1b00'); DrawingTheLine(S.总下行图, '#006400');
       }
 
   // ---[8]------------------------ 看板渲染 renderUI（看板 + 设备卡片）------------------------
@@ -816,17 +811,22 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
   //   1) 汇总各设备流量、生成存档快照、检查是否该预警 / 结算
   //   2) 建立并挂载看板（#zte-geek-board），重建「MAC → 卡片」索引
   //   3) 在 requestAnimationFrame 里统一写 DOM：先写看板文字，再逐张刷新设备卡片，最后画曲线图
-  function rUI(wU, wD, sU, sD, cI, cArr) {
+  function rUI(wU, wD, sU, sD, cI) {
     // ---- 1. 汇总 ----
     // “周期流量”= 官方累计值 − 基线；“会话流量”= 官方累计值 − 会话原点。
     // readSaveData = 2 时高精统计按周期口径（跨会话延续），其余模式按本次会话口径。
     // hp*：高精之和（含已下线设备）；curHp*：仅在线设备；ab*：“当前总计”（官方累计之和）；tot_cU：周期上行之和（上行占比分母）；tOD：在线官方下行之和（下行占比分母）
-    const LUp = S.lTotUp, LDn = S.lTotDn, dv = S.rTick === 1 ? {} : null, rs2 = CONFIG.readSaveData === 2; // 快照只在存档和结算的那一帧才有人读，其余帧不造
-    let tOD = 0, hpU = 0, hpD = 0, abU = 0, abD = 0, curHpU = 0, curHpD = 0, tot_cU = 0;
+    let tOD = 0, LUp = S.lTotUp, LDn = S.lTotDn,
+      hpU = 0, hpD = 0, abU = 0, abD = 0, curHpU = 0,
+      curHpD = 0, tot_cU = 0, dv = S.rTick === 1 ? {} : null; // 快照只在存档和结算的那一帧才有人读，其余帧不造
+    const rs2 = CONFIG.readSaveData === 2;
     for (let k in S.cls) {
-      const s = S.cls[k], cC = cI[k], lU = s.lU || 0, lD = s.lD || 0,
-        cU = s.qU = Math.max(0, lU - (s.uB || 0)), cD = s.qD = Math.max(0, lD - (s.dB || 0)),
-        sessU = Math.max(0, lU - (s.oU || 0)), sessD = Math.max(0, lD - (s.oD || 0));
+      let s = S.cls[k], cC = cI[k];
+      const lU = s.lU || 0, lD = s.lD || 0;
+      let cU = s.qU = Math.max(0, lU - (s.uB || 0));
+      let cD = s.qD = Math.max(0, lD - (s.dB || 0));
+      let sessU = Math.max(0, lU - (s.oU || 0));
+      let sessD = Math.max(0, lD - (s.oD || 0));
       tot_cU += cU;
       hpU += rs2 ? cU : sessU;
       hpD += rs2 ? cD : sessD;
@@ -899,15 +899,18 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         S.haTick = (S.haTick + 1) & 7;
         if (S.haTick === 1) {
             try { S.cSnap.wc_up = WC.u; S.cSnap.wc_down = WC.d; GM_setValue('ha_snapshot', S.cSnap); } catch(e) { console.warn(e); }}
-        const nowMs = Date.now();
+        let nowMs = Date.now();
         if (nowMs >= S.Force_MS && !S._RST) {
             doSettle(nowMs);
-        } else if (nowMs >= S.Warn_MS && S.bd && !document.getElementById('gb-w-bnr')) { // 预警横幅：统计周期即将结束
-            const bn = document.createElement('div'); bn.id = 'gb-w-bnr';
-            bn.style.cssText = 'background:#fff3cd;color:#856404;padding:10px 15px;margin-bottom:10px;border-radius:6px;border-left:5px solid #ffc107;font-weight:bold;font-size:13px;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;';
-            bn.innerHTML = `<span> 统计周期即将结束，流量将在跨越执行时间时自动清零备份。</span><button id="gb-f-btn" style="background:#ffc107;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:bold;color:#333;">立即导出并清零</button>`;
-            S.bd.insertBefore(bn, S.bd.firstChild);
-            bn.querySelector('#gb-f-btn').onclick = () => doSettle(Date.now());
+        } else if (nowMs >= S.Warn_MS && !document.getElementById('gb-w-bnr')) { // 预警横幅：统计周期即将结束
+            let bd = document.getElementById('zte-geek-board');
+            if (bd) {
+                let bn = document.createElement('div'); bn.id = 'gb-w-bnr';
+                bn.style.cssText = 'background:#fff3cd;color:#856404;padding:10px 15px;margin-bottom:10px;border-radius:6px;border-left:5px solid #ffc107;font-weight:bold;font-size:13px;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;';
+                bn.innerHTML = `<span> 统计周期即将结束，流量将在跨越执行时间时自动清零备份。</span><button id="gb-f-btn" style="background:#ffc107;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:bold;color:#333;">立即导出并清零</button>`;
+                bd.insertBefore(bn, bd.firstChild);
+                document.getElementById('gb-f-btn').onclick = () => doSettle(Date.now());
+            }
         }
     }
 
@@ -918,13 +921,13 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       const wi = (window.gegeBActivated ? CONFIG.wanRefreshInterval : 3) << 3;
       S.aWu = (S.wTotUp - (S.lwTU || S.wTotUp)) / wi; S.lwTU = S.wTotUp; S.aWd = (S.wTotDn - (S.lwTD || S.wTotDn)) / wi; S.lwTD = S.wTotDn;
         if (S.hasW2) { // 双 WAN：主线 / 次线的流量倍数（这个分支更新缓存）
-            const fR = (r) => r === Infinity ? '∞' : r > 1 ? `${((r = (r * 100 + .5) | 0) / 100) | 0}${P2[r % 100]}x` : (r * 100).toPrecision(3) + '%';
+            let fR = (r) => r === Infinity ? '∞' : (r > 1 ? r.toFixed(2) + 'x' : (r * 100).toPrecision(3) + '%');
             S.cRT = `<span style="font-weight: bold;"><span class="c-up">${fR(S.w2TotUp > 0 ? (S.wTotUp / S.w2TotUp) : (S.wTotUp > 0 ? Infinity : 0))}</span>，<span class="c-down">${fR(S.w2TotDn > 0 ? (S.wTotDn / S.w2TotDn) : (S.wTotDn > 0 ? Infinity : 0))}</span></span>`;
         } else { // 单 WAN：LAN 总量 / WAN 总量。WAN 基准取逻辑 WAN 积分与物理口积分的平均（只有一个有数据就用那一个）
             let rUp = calcStageRatio((Phys.tU + S.wTotUp) / ((Phys.tU > 0) + (S.wTotUp > 0)) || 0, LUp, hpU), rDn = calcStageRatio((Phys.tD + S.wTotDn) / ((Phys.tD > 0) + (S.wTotDn > 0)) || 0, LDn, hpD);
-            S.cRT = `<span style="font-weight: bold;"><span style="color: ${rUp > 1.5 ? '#ff4c00' : (rUp > 1.15 ? '#FF9800' : '#4CAF50')};">${((rUp = (rUp * 1e4 + .5) | 0) / 100) | 0}${P2[rUp % 100]}%</span>，<span style="color: ${rDn > 1.5 ? '#ff4c00' : (rDn > 1.15 ? '#FF9800' : '#4CAF50')};">${((rDn = (rDn * 1e4 + .5) | 0) / 100) | 0}${P2[rDn % 100]}%</span></span>`;
+            S.cRT = `<span style="font-weight: bold;"><span style="color: ${rUp > 1.5 ? '#ff4c00' : (rUp > 1.15 ? '#FF9800' : '#4CAF50')};">${(rUp * 100).toFixed(2)}%</span>，<span style="color: ${rDn > 1.5 ? '#ff4c00' : (rDn > 1.15 ? '#FF9800' : '#4CAF50')};">${(rDn * 100).toFixed(2)}%</span></span>`;
         }
-        if (S.bd?._g['gb-ratio-display']) S.bd._g['gb-ratio-display'].innerHTML = S.cRT; // 第一帧看板还没建，跳过；开头那几帧的比值本来也没意义，等一个中长周期以后再开始显示是设计的一部分，并非bug或不合理。
+        const rd = S.bd?._g['gb-ratio-display']; if (rd) rd.innerHTML = S.cRT; // 第一帧看板还没建，跳过；开头那几帧的比值本来也没意义，等一个中长周期以后再开始显示是设计的一部分，并非bug或不合理。
     }
     let bd = S.bd; // 面板重建 (bVD 整体 innerHTML) 会把看板摘下来，节点本身留着，下面的挂载逻辑会接回新锚点；一次性显示的外网计数器行、图表位置、冻结状态都靠它保留
     if (!bd) {
@@ -932,30 +935,32 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       bd.id = 'zte-geek-board';
 
     // 三种看板布局，行里的 id 是写看板文字时 bd._g 的索引，改名需同步。
-        bd.innerHTML = (CONFIG.uiLayout === 1 ? // 紧凑版 (驾驶舱)
-            `
+    let layoutHtml = '';
+        if (CONFIG.uiLayout === 1) { // 紧凑版 (驾驶舱)
+            layoutHtml = `
                 <div class="geek-row"><span class="geek-label">WAN口速率</span><div class="geek-val-box" style="position:relative;"><span class="c-up geek-fixed-width" id="gb-wan-up-bytes"></span><span class="c-down geek-fixed-width" id="gb-wan-down-bytes"></span><span style="margin-left: 5px;"><span class="c-up" id="gb-wan-up-bps"></span> | <span class="c-down" id="gb-wan-down-bps"></span></span><div id="gb-pwan-vol-container" style="display:none; position:absolute; left:clamp(450px, 60%, 700px); color:#333; white-space:nowrap; flex-direction:column; line-height:1.2; top:-4px;"><span style="font-weight:bold;">副WAN总：<span class="c-up" id="gb-pwan-tot-up"></span> | <span class="c-down" id="gb-pwan-tot-down"></span></span><span style="font-size:12px; font-weight:normal; color:#666;">0补偿：<span id="gb-pwan-zero-up"></span>，<span id="gb-pwan-zero-down"></span>｜<span id="gb-pwan-zero-up-cnt"></span>，<span id="gb-pwan-zero-down-cnt"></span></span></div></div><div class="geek-right-box" style="font-weight: normal; color: #666;"><span style="color: #333;">0估算：</span><span id="gb-wan-zero-up"></span>，<span id="gb-wan-zero-down"></span>｜<span id="gb-wan-zero-up-cnt"></span>，<span id="gb-wan-zero-down-cnt"></span></div></div>
                 <div class="geek-row"><span class="geek-label">局域网代数和</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-lan-up-bytes"></span><span class="c-down geek-fixed-width" id="gb-lan-down-bytes"></span><span id="gb-pwan-bps-container" style="display:none; margin-left: 5px;"><span class="c-up" id="gb-pwan-bps-up"></span> | <span class="c-down" id="gb-pwan-bps-down"></span></span></div><div class="geek-right-box">实时占比：<span class="c-up" id="gb-perc-up"></span> | <span class="c-down" id="gb-perc-down"></span></div></div>
                 <div class="geek-row"><span class="geek-label">LAN：<span id="gege-pin-btn" class="gege-pin" title="冻结窗格">📌</span></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-lan-up-vol"></span><span class="c-down geek-fixed-width" id="gb-lan-down-vol"></span><span style="font-weight: bold; margin-left: 5px;">WAN总计：<span class="c-up" id="gb-wan-up-vol"></span> | <span class="c-down" id="gb-wan-down-vol"></span></span></div><div class="geek-right-box">在线高精：<span style="color:#FF6700;" id="gb-cur-up-vol"></span> | <span style="color:#18A058;" id="gb-cur-down-vol"></span></div></div>
-                <div class="geek-row"><span class="geek-label">高精流量统计 -></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-int-up-vol"></span><span class="c-down geek-fixed-width" id="gb-int-down-vol"></span><span style="font-weight: normal; margin-left: 5px; color:#666;">${S.hasW2?'主次网比':'内外网比'}：<span id="gb-ratio-display"></span></span></div><div class="geek-right-box" style="color: #666;">当前总计：<span style="color:#FF6700;" id="gb-abs-up-vol"></span> | <span style="color:#18A058;" id="gb-abs-down-vol"></span></div></div>`
-        : CONFIG.uiLayout === 2 ? // 平铺版 (报表流)
-            `
+                <div class="geek-row"><span class="geek-label">高精流量统计 -></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-int-up-vol"></span><span class="c-down geek-fixed-width" id="gb-int-down-vol"></span><span style="font-weight: normal; margin-left: 5px; color:#666;">${S.hasW2?'主次网比':'内外网比'}：<span id="gb-ratio-display"></span></span></div><div class="geek-right-box" style="color: #666;">当前总计：<span style="color:#FF6700;" id="gb-abs-up-vol"></span> | <span style="color:#18A058;" id="gb-abs-down-vol"></span></div></div>`;
+        } else if (CONFIG.uiLayout === 2) { // 平铺版 (报表流)
+            layoutHtml = `
                 <div class="geek-row"><span class="geek-label">WAN口速率</span><div class="geek-val-box" style="position:relative;"><span class="c-up geek-fixed-width" id="gb-wan-up-bytes"></span><span class="c-down geek-fixed-width" id="gb-wan-down-bytes"></span><span id="gb-pwan-vol-container" style="display:none; position:absolute; left:clamp(450px, 60%, 700px); color:#333; font-weight:bold; white-space:nowrap;">副WAN总：<span class="c-up" id="gb-pwan-tot-up"></span> | <span class="c-down" id="gb-pwan-tot-down"></span></span></div><div class="geek-right-box"><span class="c-up" id="gb-wan-up-bps"></span> | <span class="c-down" id="gb-wan-down-bps"></span></div></div>
                 <div class="geek-row"><span class="geek-label">局域网代数和</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-lan-up-bytes"></span><span class="c-down geek-fixed-width" id="gb-lan-down-bytes"></span><span id="gb-pwan-bps-container" style="display:none; margin-left: 5px;"><span class="c-up" id="gb-pwan-bps-up"></span> | <span class="c-down" id="gb-pwan-bps-down"></span></span></div><div class="geek-right-box">实时占比：<span class="c-up" id="gb-perc-up"></span> | <span class="c-down" id="gb-perc-down"></span></div></div>
                 <div class="geek-row"><span class="geek-label">LAN：<span id="gege-pin-btn" class="gege-pin" title="冻结窗格">📌</span></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-lan-up-vol"></span><span class="c-down geek-fixed-width" id="gb-lan-down-vol"></span></div><div class="geek-right-box">在线高精：<span style="color:#FF6700;" id="gb-cur-up-vol"></span> | <span style="color:#18A058;" id="gb-cur-down-vol"></span></div></div>
                 <div class="geek-row"><span class="geek-label">高精流量统计 -></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-int-up-vol"></span><span class="c-down geek-fixed-width" id="gb-int-down-vol"></span></div><div class="geek-right-box" style="color: #666;">当前总计：<span style="color:#FF6700;" id="gb-abs-up-vol"></span> | <span style="color:#18A058;" id="gb-abs-down-vol"></span></div></div>
-                <div class="geek-row"><span class="geek-label">WAN总计：</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-wan-up-vol"></span><span class="c-down geek-fixed-width" id="gb-wan-down-vol"></span></div><div class="geek-right-box"><span style="font-weight: normal;">${S.hasW2?'主次网比':'内外网比'}：</span><span id="gb-ratio-display"></span></div></div>`
-        : // 经典版 (0)
-            `
+                <div class="geek-row"><span class="geek-label">WAN总计：</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-wan-up-vol"></span><span class="c-down geek-fixed-width" id="gb-wan-down-vol"></span></div><div class="geek-right-box"><span style="font-weight: normal;">${S.hasW2?'主次网比':'内外网比'}：</span><span id="gb-ratio-display"></span></div></div>`;
+        } else { // 经典版 (0)
+            layoutHtml = `
                 <div class="geek-row"><span class="geek-label">WAN口速率</span><div class="geek-val-box" style="position:relative;"><span class="c-up geek-fixed-width" id="gb-wan-up-bytes"></span><span class="c-down geek-fixed-width" id="gb-wan-down-bytes"></span><span id="gb-pwan-vol-container" style="display:none; position:absolute; left:clamp(450px, 60%, 700px); color:#333; font-weight:bold; white-space:nowrap;">副WAN总：<span class="c-up" id="gb-pwan-tot-up"></span> | <span class="c-down" id="gb-pwan-tot-down"></span></span></div><div class="geek-right-box"><span class="c-up" id="gb-wan-up-bps"></span> | <span class="c-down" id="gb-wan-down-bps"></span></div></div>
                 <div class="geek-row"><span class="geek-label">局域网代数和</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-lan-up-bytes"></span><span class="c-down geek-fixed-width" id="gb-lan-down-bytes"></span><span id="gb-pwan-bps-container" style="display:none; margin-left: 5px;"><span class="c-up" id="gb-pwan-bps-up"></span> | <span class="c-down" id="gb-pwan-bps-down"></span></span></div><div class="geek-right-box">实时占比：<span class="c-up" id="gb-perc-up"></span> | <span class="c-down" id="gb-perc-down"></span></div></div>
                 <div class="geek-row"><span class="geek-label">LAN：<span id="gege-pin-btn" class="gege-pin" title="冻结窗格">📌</span></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-lan-up-vol"></span><span class="c-down geek-fixed-width" id="gb-lan-down-vol"></span></div><div class="geek-right-box">WAN：<span class="c-up" id="gb-wan-up-vol"></span> | <span class="c-down" id="gb-wan-down-vol"></span></div></div>
-                <div class="geek-row"><span class="geek-label">高精流量统计 -></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-int-up-vol"></span><span class="c-down geek-fixed-width" id="gb-int-down-vol"></span></div><div class="geek-right-box" style="color: #666;">当前总计：<span style="color:#FF6700;" id="gb-abs-up-vol"></span> | <span style="color:#18A058;" id="gb-abs-down-vol"></span></div></div>`
-        ) // 三种布局共有的附加行：物理网口、外网计数器
-        + `<div class="geek-row" id="gb-phys-row" style="display:none; height:auto!important; flex-wrap:wrap;"><span class="geek-label" style="font-weight:normal; color:#666;">物理网口:</span><div class="geek-val-box" id="gb-phys-data" style="flex-wrap:wrap; font-size:13px; font-weight:normal;"></div></div>`
-        + (CONFIG.外网计数器 !== 0 ? `<div class="geek-row" id="gb-wc-row" style="display:none;"><span class="geek-label">外网计数器</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-wc-up"></span><span class="c-down geek-fixed-width" id="gb-wc-down"></span></div><div class="geek-right-box" style="font-weight:normal; color:#666;">积分精度<span id="gb-wc-src"></span>：<span class="c-up" id="gb-wc-pu"></span> | <span class="c-down" id="gb-wc-pd"></span></div></div>` : '');
-        bd._g = Object.create(null); bd._n = new Float64Array(64).fill(-1); for (const e of bd.querySelectorAll('[id]')) bd._g[e.id] = e; // 看板只建一次，_g 索引节点，_n 用定长数值槽位做前置脏检查（未变时连字符串格式化一并跳过）
-        const pinBtn = bd._g['gege-pin-btn'];
+                <div class="geek-row"><span class="geek-label">高精流量统计 -></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-int-up-vol"></span><span class="c-down geek-fixed-width" id="gb-int-down-vol"></span></div><div class="geek-right-box" style="color: #666;">当前总计：<span style="color:#FF6700;" id="gb-abs-up-vol"></span> | <span style="color:#18A058;" id="gb-abs-down-vol"></span></div></div>`;
+        } // 三种布局共有的附加行：物理网口、外网计数器
+        layoutHtml += `<div class="geek-row" id="gb-phys-row" style="display:none; height:auto!important; flex-wrap:wrap;"><span class="geek-label" style="font-weight:normal; color:#666;">物理网口:</span><div class="geek-val-box" id="gb-phys-data" style="flex-wrap:wrap; font-size:13px; font-weight:normal;"></div></div>`;
+        if (CONFIG.外网计数器 !== 0) layoutHtml += `<div class="geek-row" id="gb-wc-row" style="display:none;"><span class="geek-label">外网计数器</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-wc-up"></span><span class="c-down geek-fixed-width" id="gb-wc-down"></span></div><div class="geek-right-box" style="font-weight:normal; color:#666;">积分精度<span id="gb-wc-src"></span>：<span class="c-up" id="gb-wc-pu"></span> | <span class="c-down" id="gb-wc-pd"></span></div></div>`;
+        bd.innerHTML = layoutHtml;
+        bd._g = Object.create(null); for (const e of bd.querySelectorAll('[id]')) bd._g[e.id] = e; // 看板只建一次，每帧按 id 取节点，不再逐个 querySelector
+        let pinBtn = bd.querySelector('#gege-pin-btn');
         if (pinBtn) {
             if (S.isPinned) {
                 bd.classList.add('geek-frozen-pane');
@@ -970,14 +975,15 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
 
     // ---- 2. 建立并挂载看板 ----
     // bVD 整体重写 innerHTML 后看板被摘下，在这里接回新锚点（见上面 S.bd 处的注释）
-    const ol = S.ol || (S.ol = document.getElementById('gege-global-overlay')),
-      iPO = ol && ol.style.display === 'block';
+    let ol = document.getElementById('gege-global-overlay'),
+      iPO = ol && ol.style.display === 'block',
+      aC = iPO ? ol : document;
     if (iPO) {
-      const ac = document.getElementById('gege-board-anchor');
+      let ac = document.getElementById('gege-board-anchor');
       if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac);
     }
     else {
-      const mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
+      let mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
       if (mn && bd.parentNode !== mn.parentNode) mn.parentNode.insertBefore(bd, mn);
     }
     // 重建「MAC → 设备卡片」索引：原生页面从官方卡片的 .dev-number 文本里抠 MAC，自家面板直接读 data 属性
@@ -985,13 +991,15 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       if (!S.oDC || S._domRebuilt || S._lastPanelState !== iPO) {
         S.oDC = Object.create(null);
         if (!iPO) {
-          for (const n of document.getElementsByClassName('config-item')) {
-            const mM = n.getElementsByClassName('dev-number')[0]?.textContent.match(/([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/);
+          const M_RX = /([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/;
+          for (let n of aC.getElementsByClassName('config-item')) {
+            let mN = n.getElementsByClassName('dev-number')[0];
+            let mM = mN ? mN.textContent.match(M_RX) : null;
             if (mM) S.oDC[mM[0].toLowerCase().replaceAll('-', ':')] = n;
           }
         } else {
-          for (const n of ol.getElementsByClassName('gege-list-item')) {
-            const m = n.getAttribute('data-gege-mac');
+          for (let n of aC.getElementsByClassName('gege-list-item')) {
+            let m = n.getAttribute('data-gege-mac');
             if (m) S.oDC[m] = n; }
           }
         S._domRebuilt = false;
@@ -999,65 +1007,61 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         uRSSI(); uPHY();
       }
       // ---- 3. 统一写 DOM ----
+      let oDC = S.oDC; 
       // 把汇总数据写进看板各个节点
       if (bd.parentNode) {
-        const g = bd._g, bn = bd._n;
-        if (bn[0] !== sU) { bn[0] = sU; g['gb-lan-up-bytes'].textContent = `🔼 ${fB(sU)}`; }
-        if (bn[1] !== sD) { bn[1] = sD; g['gb-lan-down-bytes'].textContent = `🔽 ${fB(sD)}`; }
-        if (bn[2] !== LUp) { bn[2] = LUp; g['gb-lan-up-vol'].textContent = `🔼 ${fV(LUp)}`; }
-        if (bn[3] !== LDn) { bn[3] = LDn; g['gb-lan-down-vol'].textContent = `🔽 ${fV(LDn)}`; }
-        if (bn[4] !== S.wTotUp) { bn[4] = S.wTotUp; g['gb-wan-up-vol'].textContent = `🔼 ${fV(S.wTotUp)}`; }
-        if (bn[5] !== S.wTotDn) { bn[5] = S.wTotDn; g['gb-wan-down-vol'].textContent = `🔽 ${fV(S.wTotDn)}`; }
-        if (bn[6] !== hpU) { bn[6] = hpU; g['gb-int-up-vol'].textContent = `🔼 ${fV(hpU)}`; }
-        if (bn[7] !== hpD) { bn[7] = hpD; g['gb-int-down-vol'].textContent = `🔽 ${fV(hpD)}`; }
-        if (bn[8] !== abU) { bn[8] = abU; g['gb-abs-up-vol'].textContent = `🔼 ${fV(abU)}`; }
-        if (bn[9] !== abD) { bn[9] = abD; g['gb-abs-down-vol'].textContent = `🔽 ${fV(abD)}`; }
+        const g = bd._g;
+        g['gb-lan-up-bytes'].textContent = `🔼 ${fB(sU)}`;
+        g['gb-lan-down-bytes'].textContent = `🔽 ${fB(sD)}`;
+        g['gb-lan-up-vol'].textContent = `🔼 ${fV(LUp)}`;
+        g['gb-lan-down-vol'].textContent = `🔽 ${fV(LDn)}`;
+        g['gb-wan-up-vol'].textContent = `🔼 ${fV(S.wTotUp)}`;
+        g['gb-wan-down-vol'].textContent = `🔽 ${fV(S.wTotDn)}`;
+        g['gb-int-up-vol'].textContent = `🔼 ${fV(hpU)}`;
+        g['gb-int-down-vol'].textContent = `🔽 ${fV(hpD)}`;
+        g['gb-abs-up-vol'].textContent = `🔼 ${fV(abU)}`;
+        g['gb-abs-down-vol'].textContent = `🔽 ${fV(abD)}`;
         // 实时占比：LAN 速率代数和 / 线路速率（取物理口与逻辑 WAN 中较大的）
-        const kPU0 = (((sU * 1000) / (Math.max(Phys.wU || 0, wU || 0) || Infinity) || 0) + .5) | 0;
-        if (bn[10] !== kPU0) { bn[10] = kPU0; g['gb-perc-up'].textContent = `🔼 ${(kPU0 / 10) | 0}.${kPU0 % 10}%`; }
-        const kPD0 = (((sD * 1000) / (Math.max(Phys.wD || 0, wD || 0) || Infinity) || 0) + .5) | 0;
-        if (bn[11] !== kPD0) { bn[11] = kPD0; g['gb-perc-down'].textContent = `🔽 ${(kPD0 / 10) | 0}.${kPD0 % 10}%`; }
+        g['gb-perc-up'].textContent = `🔼 ${((sU * 100) / (Math.max(Phys.wU || 0, wU || 0) || Infinity) || 0).toFixed(1)}%`;
+        g['gb-perc-down'].textContent = `🔽 ${((sD * 100) / (Math.max(Phys.wD || 0, wD || 0) || Infinity) || 0).toFixed(1)}%`;
+        let pb = g['gb-pwan-bps-container'], pv = g['gb-pwan-vol-container']; // 副 WAN / 物理口的实时速率、累计流量
         if (S.hasW2) { // 双 WAN：主行显示两条线路速率之和，副 WAN 单独列出
-            const mC = bn[12] !== 2;
-            if (mC || bn[13] !== wU || bn[15] !== S.w2U) { g['gb-wan-up-bytes'].textContent = `🔼 ${fBy(wU + S.w2U)}`; if (mC || bn[13] !== wU) { bn[13] = wU; g['gb-wan-up-bps'].textContent = `🔼 ${fB(wU)}`; } }
-            if (mC || bn[14] !== wD || bn[16] !== S.w2D) { g['gb-wan-down-bytes'].textContent = `🔽 ${fBy(wD + S.w2D)}`; if (mC || bn[14] !== wD) { bn[14] = wD; g['gb-wan-down-bps'].textContent = `🔽 ${fB(wD)}`; } }
-            if (g['gb-pwan-bps-container']) {
-                if (bn[25] !== 1) g['gb-pwan-bps-container'].style.display = 'inline';
-                if (mC || bn[15] !== S.w2U) { bn[15] = S.w2U; g['gb-pwan-bps-up'].textContent = '🔼 ' + fB(S.w2U); }
-                if (mC || bn[16] !== S.w2D) { bn[16] = S.w2D; g['gb-pwan-bps-down'].textContent = '🔽 ' + fB(S.w2D); }
-            }
-            if (g['gb-pwan-vol-container']) {
-                if (bn[25] !== 1) {
-                    g['gb-pwan-vol-container'].style.display = 'flex';
-                    if (g['gb-pwan-zero-up']) { // 物理口“0 补偿”只在单 WAN + 物理口接管时才有意义，这里是双 WAN 分支，所以恒为不显示
-                        g['gb-pwan-zero-up'].textContent = '';
-                        g['gb-pwan-zero-down'].textContent = '';
-                        g['gb-pwan-zero-up-cnt'].textContent = 0;
-                        g['gb-pwan-zero-down-cnt'].textContent = 0;
-                    }
+            g['gb-wan-up-bytes'].textContent = `🔼 ${fBy(wU + S.w2U)}`;
+            g['gb-wan-down-bytes'].textContent = `🔽 ${fBy(wD + S.w2D)}`;
+            g['gb-wan-up-bps'].textContent = `🔼 ${fB(wU)}`;
+            g['gb-wan-down-bps'].textContent = `🔽 ${fB(wD)}`;
+            if (pb) { pb.style.display = 'inline'; g['gb-pwan-bps-up'].textContent = '🔼 ' + fB(S.w2U); g['gb-pwan-bps-down'].textContent = '🔽 ' + fB(S.w2D); }
+            if (pv) { 
+                pv.style.display = 'flex'; 
+                g['gb-pwan-tot-up'].textContent = '🔼 ' + fV(S.w2TotUp); 
+                g['gb-pwan-tot-down'].textContent = '🔽 ' + fV(S.w2TotDn); 
+                if (g['gb-pwan-zero-up']) { // 物理口“0 补偿”只在单 WAN + 物理口接管时才有意义，这里是双 WAN 分支，所以恒为不显示
+                    g['gb-pwan-zero-up'].textContent = '';
+                    g['gb-pwan-zero-down'].textContent = '';
+                    g['gb-pwan-zero-up-cnt'].textContent = 0;
+                    g['gb-pwan-zero-down-cnt'].textContent = 0;
                 }
-                if (mC || bn[17] !== S.w2TotUp) { bn[17] = S.w2TotUp; g['gb-pwan-tot-up'].textContent = '🔼 ' + fV(S.w2TotUp); }
-                if (mC || bn[18] !== S.w2TotDn) { bn[18] = S.w2TotDn; g['gb-pwan-tot-down'].textContent = '🔽 ' + fV(S.w2TotDn); }
             }
-            bn[12] = 2; bn[25] = 1;
         } else if (CONFIG.lanPortMode !== 1 || !Phys.lT) { // 没有物理口数据：常规显示
-            if (bn[12] !== 0 || bn[13] !== wU) { bn[13] = wU; g['gb-wan-up-bytes'].textContent = `🔼 ${fB(wU)}`; g['gb-wan-up-bps'].textContent = `🔼 ${fBy(wU)}`; }
-            if (bn[12] !== 0 || bn[14] !== wD) { bn[14] = wD; g['gb-wan-down-bytes'].textContent = `🔽 ${fB(wD)}`; g['gb-wan-down-bps'].textContent = `🔽 ${fBy(wD)}`; }
-            if (bn[25] !== 0) { if (g['gb-pwan-bps-container']) g['gb-pwan-bps-container'].style.display = 'none'; if (g['gb-pwan-vol-container']) g['gb-pwan-vol-container'].style.display = 'none'; bn[25] = 0; }
-            bn[12] = 0;
+            g['gb-wan-up-bytes'].textContent = `🔼 ${fB(wU)}`;
+            g['gb-wan-down-bytes'].textContent = `🔽 ${fB(wD)}`;
+            g['gb-wan-up-bps'].textContent = `🔼 ${fBy(wU)}`;
+            g['gb-wan-down-bps'].textContent = `🔽 ${fBy(wD)}`;
+            if (pb) pb.style.display = 'none'; if (pv) pv.style.display = 'none';
         } else { // 有物理口数据：主位置换成字节率，物理口速率与积分由 fPP 另行写入
-            if (bn[12] !== 1 || bn[13] !== wU) { bn[13] = wU; g['gb-wan-up-bytes'].textContent = `🔼 ${fBy(wU)}`; g['gb-wan-up-bps'].textContent = `🔼 ${fB(wU)}`; }
-            if (bn[12] !== 1 || bn[14] !== wD) { bn[14] = wD; g['gb-wan-down-bytes'].textContent = `🔽 ${fBy(wD)}`; g['gb-wan-down-bps'].textContent = `🔽 ${fB(wD)}`; }
-            bn[12] = 1;
+            g['gb-wan-up-bytes'].textContent = `🔼 ${fBy(wU)}`;
+            g['gb-wan-down-bytes'].textContent = `🔽 ${fBy(wD)}`;
+            g['gb-wan-up-bps'].textContent = `🔼 ${fB(wU)}`;
+            g['gb-wan-down-bps'].textContent = `🔽 ${fB(wD)}`;
         }
         if (g['gb-ratio-display']) { // 只有紧凑 / 平铺布局里才有这几个节点
-          if (bn[19] !== curHpU) { bn[19] = curHpU; g['gb-cur-up-vol'].textContent = `🔼 ${fV(curHpU)}`; }
-          if (bn[20] !== curHpD) { bn[20] = curHpD; g['gb-cur-down-vol'].textContent = `🔽 ${fV(curHpD)}`; }
+          g['gb-cur-up-vol'].textContent = `🔼 ${fV(curHpU)}`;
+          g['gb-cur-down-vol'].textContent = `🔽 ${fV(curHpD)}`;
           if (g['gb-wan-zero-up']) {
-              if (bn[21] !== S.wZEU) { bn[21] = S.wZEU; g['gb-wan-zero-up'].textContent = !S.wZEU ? '' : fSV(S.wZEU); }
-              if (bn[22] !== S.wZED) { bn[22] = S.wZED; g['gb-wan-zero-down'].textContent = !S.wZED ? '' : fSV(S.wZED); }
-              if (bn[23] !== S.wZEUC) { bn[23] = S.wZEUC; g['gb-wan-zero-up-cnt'].textContent = S.wZEUC || 0; }
-              if (bn[24] !== S.wZEDC) { bn[24] = S.wZEDC; g['gb-wan-zero-down-cnt'].textContent = S.wZEDC || 0; }
+              g['gb-wan-zero-up'].textContent = !S.wZEU ? '' : fSV(S.wZEU);
+              g['gb-wan-zero-down'].textContent = !S.wZED ? '' : fSV(S.wZED);
+              g['gb-wan-zero-up-cnt'].textContent = S.wZEUC || 0;
+              g['gb-wan-zero-down-cnt'].textContent = S.wZEDC || 0;
           }
         }
       }
@@ -1071,13 +1075,15 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       // 火花线纵轴的下限：至少是 WAN 平均速率的一定比例，避免很小的流量被放大成满格
       const clU0 = Math.max(S.aWu * 0.1 || 0, 512000), clD0 = S.aWd * 0.125 || 0;
       const cm = CONFIG.calcMode === 1, rxU = CONFIG.ratioExtremeUp, rwU = CONFIG.ratioWarnUp, rxD = CONFIG.ratioExtremeDown, rth = CONFIG.ratioThreshold, pm = CONFIG.portMap;
-      for (let ci = 0; ci < cArr.length; ci++) {
-        const cC = cArr[ci], cS = cC.s, it = S.oDC[cC.m];
+      for (let m in cI) {
+        let it = oDC[m];
         if (!it) continue;
+        const cC = cI[m], cS = cC.s;
         
-        const cache = it._gege ??= { ...GC };
+        let cache = it._gege || (it._gege = { ...GC });
+        const hqU = cS.qU, hqD = cS.qD;
         const tN = cache.timeNode ??= it.querySelector('.gege-online-time');
-        if (tN && cS.onS > 0 && cache.kOn !== cS.onS) { cache.kOn = cS.onS; tN.textContent = fOT(cS.onS); }
+        if (tN && cS.onS > 0) tN.textContent = fOT(cS.onS);
         
         const dI = cache.devIntro ??= it.querySelector('.dev-intro');
         if (dI) { // 左栏：上行流量（官方值 | 积分值）与占比条
@@ -1088,15 +1094,15 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
             dI.appendChild(bx);
             cache.upBox = bx;
           }
-          const p = cS.qU * inv_tot_cU;
-          if (cache.vIU !== cS.intUp || cache.vOU !== cC.offUp) { cache.vIU = cS.intUp; cache.vOU = cC.offUp; (cache.upVol ??= bx.querySelector('.v-vol')).textContent = fVD(cS.intUp, cC.offUp); }
+          const p = hqU * inv_tot_cU;
+          (cache.upVol ??= bx.querySelector('.v-vol')).textContent = fVD(cS.intUp, cC.offUp);
           const kU = (p * 10 + .5) | 0;
-          if (cache.kU !== kU) { cache.kU = kU; (cache.upPct ??= bx.querySelector('.v-pct')).textContent = `${(kU / 10) | 0}.${kU % 10}%`; (cache.upBar ??= bx.querySelector('.zte-thin-bar-inner')).style.width = Math.min(p, 100) + '%'; }
+          if (cache.kU !== kU) { cache.kU = kU; (cache.upPct ??= bx.querySelector('.v-pct')).textContent = p.toFixed(1) + '%'; (cache.upBar ??= bx.querySelector('.zte-thin-bar-inner')).style.width = Math.min(p, 100) + '%'; }
         }
         
         const inf = cache.info ??= it.querySelector('.info');
         if (inf) { // 中栏：零估算角标、上下行占比条、下行流量
-          const ipNode = cache.ipNode ??= inf.querySelector('.dev-ip');
+          let ipNode = cache.ipNode ??= inf.querySelector('.dev-ip');
           if (ipNode) {
             let zBadge = cache.zBadge ??= ipNode.querySelector('.gege-zero-badge');
             if (!zBadge) {
@@ -1107,7 +1113,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
               cache.zBadge = zBadge;
             }
             // 零估算累计不足 6 次时不显示，避免偶发的起跳干扰观感
-            const zK = (cS.zUC || 0) + (cS.zDC || 0); if (cache.zK !== (zK < 6 ? 0 : zK)) { cache.zK = zK < 6 ? 0 : zK; zBadge.textContent = zK < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC || 0},${cS.zDC || 0}`; }
+            zBadge.textContent = ((cS.zUC || 0) + (cS.zDC || 0)) < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC || 0},${cS.zDC || 0}`;
           }
           
           let rB = cache.rBox ??= inf.querySelector('.gege-ratio-box');
@@ -1120,26 +1126,26 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
             cache.rBox = rB;
           }
           
+          const bR = (hqU + hqD) > 0 ? (hqU * 100 / (hqU + hqD)) : 0;          let tC = "", tCol;
+          if (cm) { // 倍数模式：上行/下行；上传远大于下载时标红并加 ⚠️，下载远大于上传时显示“下行是上行的 N 倍”
+            const rt = hqD > 0 ? (hqU / hqD) : (hqU > 0 ? Infinity : 0);
+            if (rt > rxU) { tCol = '#ff4c00'; tC = (rt === Infinity ? '∞' : rt.toFixed(2)) + '⚠️'; }
+            else if (rt > rwU) { tCol = '#ff4c00'; tC = (rt * 100).toFixed(1) + '%'; }
+            else if (rt > rxD) { tCol = '#0059fa'; tC = (rt * 100).toFixed(1) + '%'; }
+            else { tCol = '#0059fa'; const rRt = hqU > 0 ? (hqD / hqU) : (hqD > 0 ? Infinity : 0); tC = (rRt === Infinity ? '∞' : rRt.toFixed(1)) + 'x'; }
+          } else { // 占比模式：上行占总和的百分比，超过阈值标红
+            tCol = bR > rth ? '#ff4c00' : '#0059fa';
+            tC = bR.toFixed(1) + '%';
+          }
+          
           const pt = pm[cC.iface] || cC.iface || "未知";
           if (cache.pt !== pt) { cache.pt = pt; (cache.rBoxPort ??= rB.querySelector('.v-port')).textContent = pt; }
-          if (cache.qU !== cS.qU || cache.qD !== cS.qD) { // 区间上下行未变时直接跳过比值除法、整数格式化与进度条更新
-            if (cache.qU !== cS.qU) { cache.qU = cS.qU; (cache.rBoxUp ??= rB.querySelector('.v-interval .c-up')).textContent = fSV(cS.qU); }
-            if (cache.qD !== cS.qD) { cache.qD = cS.qD; (cache.rBoxDn ??= rB.querySelector('.v-interval .c-down')).textContent = fSV(cS.qD); }
-            const bR = (cS.qU + cS.qD) > 0 ? (cS.qU * 100 / (cS.qU + cS.qD)) : 0, kB = (bR * 10 + .5) | 0;
-            let tC, tCol;
-            if (cm) { // 倍数模式：上行/下行；上传远大于下载时标红并加 ⚠️，下载远大于上传时显示“下行是上行的 N 倍”
-              let rt = cS.qD > 0 ? (cS.qU / cS.qD) : (cS.qU > 0 ? Infinity : 0);
-              if (rt > rxU) { tCol = '#ff4c00'; tC = rt === Infinity ? '∞⚠️' : `${((rt = (rt * 100 + .5) | 0) / 100) | 0}${P2[rt % 100]}⚠️`; }
-              else if (rt > rwU) { tCol = '#ff4c00'; tC = `${((rt = (rt * 1000 + .5) | 0) / 10) | 0}.${rt % 10}%`; }
-              else if (rt > rxD) { tCol = '#0059fa'; tC = `${((rt = (rt * 1000 + .5) | 0) / 10) | 0}.${rt % 10}%`; }
-              else { tCol = '#0059fa'; tC = (rt = cS.qU > 0 ? (cS.qD / cS.qU) : (cS.qD > 0 ? Infinity : 0)) === Infinity ? '∞x' : `${((rt = (rt * 10 + .5) | 0) / 10) | 0}.${rt % 10}x`; }
-            } else { // 占比模式：上行占总和的百分比，超过阈值标红
-              tCol = bR > rth ? '#ff4c00' : '#0059fa';
-              tC = `${(kB / 10) | 0}.${kB % 10}%`;
-            }
-            if (cache.kC !== tC || cache.kCol !== tCol) { cache.kC = tC; cache.kCol = tCol; (cache.rtPct ??= rB.querySelector('.v-rt-pct')).textContent = tC; cache.rtPct.style.color = tCol; }
-            if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= rB.querySelector('.gege-ratio-bar-inner')).style.width = Math.min(bR, 100) + '%'; }
-          }
+          (cache.rBoxUp ??= rB.querySelector('.v-interval .c-up')).textContent = '' + fSV(hqU);
+          (cache.rBoxDn ??= rB.querySelector('.v-interval .c-down')).textContent = '' + fSV(hqD);
+          const rtP = cache.rtPct ??= rB.querySelector('.v-rt-pct');
+          if (cache.kC !== tC || cache.kCol !== tCol) { cache.kC = tC; cache.kCol = tCol; rtP.textContent = tC; rtP.style.color = tCol; }
+          const kB = (bR * 10 + .5) | 0;
+          if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= rB.querySelector('.gege-ratio-bar-inner')).style.width = Math.min(bR, 100) + '%'; }
           
           let dBx = cache.dBox ??= inf.querySelector('.gege-down-box');
           if (!dBx) {
@@ -1149,9 +1155,9 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
             cache.dBox = dBx;
           }
           const dp = (cC.offDn || 0) * inv_tOD;
-          if (cache.vID !== cS.intDn || cache.vOD !== cC.offDn) { cache.vID = cS.intDn; cache.vOD = cC.offDn; (cache.dBoxVol ??= dBx.querySelector('.v-vol')).textContent = fVD(cS.intDn, cC.offDn); }
+          (cache.dBoxVol ??= dBx.querySelector('.v-vol')).textContent = fVD(cS.intDn, cC.offDn);
           const kD = (dp * 10 + .5) | 0;
-          if (cache.kD !== kD) { cache.kD = kD; (cache.dBoxPct ??= dBx.querySelector('.v-pct')).textContent = `${(kD / 10) | 0}.${kD % 10}%`; (cache.dBoxBar ??= dBx.querySelector('.zte-thin-bar-inner')).style.width = Math.min(dp, 100) + '%'; }
+          if (cache.kD !== kD) { cache.kD = kD; (cache.dBoxPct ??= dBx.querySelector('.v-pct')).textContent = dp.toFixed(1) + '%'; (cache.dBoxBar ??= dBx.querySelector('.zte-thin-bar-inner')).style.width = Math.min(dp, 100) + '%'; }
         }
         
         const sp = cache.speed ??= it.querySelector('.speed');
@@ -1164,21 +1170,22 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
             sp.appendChild(enh);
             cache.enh = enh;
           }
-          const pu = cC.upRate * inv_sU,
+          let pu = cC.upRate * inv_sU,
               pd = cC.dnRate * inv_sD,
               bU = cache.bU ??= enh.querySelector('.zte-bar-up'),
               bD = cache.bD ??= enh.querySelector('.zte-bar-down');
           
-          let mxU = 0, mxD = 0; // 火花线纵轴上限 = 下限与 32 点历史最大值中的较大者；全空闲直接走 SP_EMPTY 常量零拼接
-          for (let i = 32; i--; ) { if (cS.hU[i] > mxU) mxU = cS.hU[i]; if (cS.hD[i] > mxD) mxD = cS.hD[i]; }
-          const spU = mxU < 4 ? SP_EMPTY : getSpark(cS.hU, cS.hIdx, mxU > clU0 ? mxU : clU0), spD = mxD < 4 ? SP_EMPTY : getSpark(cS.hD, cS.hIdx, mxD > clD0 ? mxD : clD0);
+          let clU = clU0, clD = clD0; // 火花线纵轴上限 = 下限与 32 点历史最大值中的较大者
+          const hU = cS.hU, hD = cS.hD;
+          for (let i = 32; i--; ) { if (hU[i] > clU) clU = hU[i]; if (hD[i] > clD) clD = hD[i]; }
+          const spU = getSpark(hU, cS.hIdx, clU), spD = getSpark(hD, cS.hIdx, clD);
           if (cache.spU !== spU) { cache.spU = spU; (cache.bUSpk ??= bU.querySelector('.v-spark')).textContent = spU; }
           if (cache.spD !== spD) { cache.spD = spD; (cache.bDSpk ??= bD.querySelector('.v-spark')).textContent = spD; }
 
           const kPU = (pu * 10 + .5) | 0, kPD = (pd * 10 + .5) | 0;
-          if (cache.kPU !== kPU) { cache.kPU = kPU; bU.style.setProperty('--p-up', Math.min(pu, 100) + '%'); (cache.bUPct ??= bU.querySelector('.v-pct')).textContent = `${(kPU / 10) | 0}.${kPU % 10}%`; }
+          if (cache.kPU !== kPU) { cache.kPU = kPU; bU.style.setProperty('--p-up', Math.min(pu, 100) + '%'); (cache.bUPct ??= bU.querySelector('.v-pct')).textContent = pu.toFixed(1) + '%'; }
           if (cache.rU !== cC.upRate) { cache.rU = cC.upRate; (cache.bUVal ??= bU.querySelector('.v-val')).textContent = `🔼 ${fBy(cC.upRate)}`; }
-          if (cache.kPD !== kPD) { cache.kPD = kPD; bD.style.setProperty('--p-down', Math.min(pd, 100) + '%'); (cache.bDPct ??= bD.querySelector('.v-pct')).textContent = `${(kPD / 10) | 0}.${kPD % 10}%`; }
+          if (cache.kPD !== kPD) { cache.kPD = kPD; bD.style.setProperty('--p-down', Math.min(pd, 100) + '%'); (cache.bDPct ??= bD.querySelector('.v-pct')).textContent = pd.toFixed(1) + '%'; }
           if (cache.rD !== cC.dnRate) { cache.rD = cC.dnRate; (cache.bDVal ??= bD.querySelector('.v-val')).textContent = `🔽 ${fBy(cC.dnRate)}`; }
         }
       }
@@ -1192,11 +1199,11 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
   // 重建整个面板内容。成功后把 _domRebuilt 置 true，让 rUI 下一帧重新索引卡片。
   async function bVD(ol) {
     try {
-      const h2 = [], h52 = [], h58 = [], hW = [];
+      let h2 = [], h52 = [], h58 = [], hW = [];
       (S.pLC === lCxt ? S.pL : parseXml(lCxt, "OBJ_CLIENTS_ID")).forEach(d => { // rSD 已解析过同一份文本就直接用
         if (!d.MACAddress) return;
         // 单台设备的卡片骨架（三列：头像+名称 / IP+MAC / 实时网速）；具体数字由 rUI 填充
-        const m = nM(d.MACAddress),
+        let m = nM(d.MACAddress),
           ifc = d.Interface || '',
           htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.AliasName || d.HostName || d.DisplayedPictureName || '未知设备')}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${fOT(+(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0))}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.IPAddress || '')}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
         if (['wl0', 'wlan0', 'wlan1', 'wl1'].includes(ifc)) h2.push(htm); // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
@@ -1221,7 +1228,8 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
   // ---- 悬浮按钮（injectMode 1 / 2 / 3）----
   window.createGegeFloatingBtn = function () {
     if (document.getElementById('gege-floating-btn')) return;
-    const b = document.createElement('div');
+    let b =
+      document.createElement('div');
     b.id = 'gege-floating-btn';
     b.innerHTML = '🛸';
     b.style.cssText = `position: fixed; ${CONFIG.injectMode === 3 ? 'bottom: 60px; right: 60px;' : 'top: 20px; right: 16%;'} width: 50px; height: 50px; background: linear-gradient(135deg, #0059fa, #00c6ff); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 48px; box-shadow: 0 4px 15px rgba(0,89,250,0.5); cursor: pointer; z-index: 99999; transition: transform 0.3s ease; user-select: none;`;
@@ -1238,8 +1246,9 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
   };
   // ---- 面板开关 ---- fS：true 强制打开，false 强制关闭，缺省则在开 / 关之间切换
   window.gegeTogglePanel = function (fS = null) {
-    let o = document.getElementById('gege-global-overlay');
-    const aT = document.querySelector('#gege-menu-wrapper a'),
+    let o = document.getElementById('gege-global-overlay'),
+      aT = document.querySelector(
+        '#gege-menu-wrapper a'),
       lT = document.querySelector('#gege-menu-wrapper li'),
       首次启动 = !window.gegeBActivated;
     if (!(fS !== null ? fS : !(o && o.style.display === 'block'))) {
@@ -1262,7 +1271,6 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       o = document.createElement('div');
       o.id = 'gege-global-overlay';
       document.body.appendChild(o);
-      S.ol = o;
     }
     o.style.display = 'block';
     S.lTick = 0;
@@ -1296,10 +1304,10 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       fetch(`/?_type=vueData&_tag=wlanConfig_data&_=${Date.now()}`)
       .then(r => r.text())
       .then(t => {
-        const 信道 = [...t.matchAll(/<ParaName>ChannelInUsed<\/ParaName><ParaValue>(\d+)<\/ParaValue>/g)].map(v => +v[1]);
-        S.RSSI频率修正 = 20 * Math.log10((5000 + 5 * (信道.find(v => v > 31 && v < 178) || 44)) / (2407 + 5 * (信道.find(v => v > 0 && v < 14) || 9)));
+        let 信道 = [...t.matchAll(/<ParaName>ChannelInUsed<\/ParaName><ParaValue>(\d+)<\/ParaValue>/g)].map(v => +v[1]);
+        S.RSSI频率修正 = 20 * Math.log10((5000 + 5 * (信道.find(v => v >= 32 && v <= 177) || 44)) / (2407 + 5 * (信道.find(v => v >= 1 && v <= 13) || 9)));
         uRSSI();
-        if (!S.is5G_149 && 信道.some(v => v > 148 && v < 178)) {
+        if (!S.is5G_149 && 信道.some(v => v >= 149 && v <= 177)) {
           S.is5G_149 = !0;
           document.getElementById('gege-global-overlay')?.style.display === 'block' && bVD(document.getElementById('gege-global-overlay'));
         }
@@ -1348,10 +1356,16 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
   };
 
   function iGM() {
-    const mC = document.querySelector('.menu_items'), gW = mC?.querySelector('div')?.cloneNode(!0);
-    if (!gW) return;
+    let mC = document.querySelector('.menu_items');
+    if (!mC) return;
+    let oD = mC.querySelector(
+      'div');
+    if (!oD) return;
+    let gW = oD.cloneNode(!0);
     gW.id = 'gege-menu-wrapper';
-    const aT = gW.querySelector('a'), lT = gW.querySelector('li');
+    let aT = gW.querySelector(
+        'a'),
+      lT = gW.querySelector('li');
     if (aT) {
       aT.href = "javascript:void(0);";
       aT.classList.remove(
@@ -1359,7 +1373,8 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
     }
     if (lT) {
       lT.classList.remove('is-active');
-      const tS = lT.querySelector('span');
+      let tS =
+        lT.querySelector('span');
       if (tS) {
         const pT = (t, s) => {
           let l = s.length, o = (l === 6) ? (l + 9) : 15;
@@ -1379,7 +1394,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       }
       lT.querySelectorAll(
         'img').forEach(i => i.remove());
-      const eS = document.createElement('span');
+      let eS = document.createElement('span');
       eS.textContent = '🚀';
       eS.style.cssText = `font-size: ` +
         `20px; margin-right: 5px; vertical-align: middle; display: inline-block; width: 22px; text-align: center;`;
@@ -1390,7 +1405,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
     mC.appendChild(gW);
     document.
     addEventListener('click', function (e) {
-      const cW = e.target.closest('.menu_items > div');
+      let cW = e.target.closest('.menu_items > div');
       if (!cW) return;
       if (
         cW.id === 'gege-menu-wrapper') {
@@ -1415,7 +1430,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
     if (fPPRunning) return;
     fPPRunning = !0;
     try {
-      const r = await fetch(`/?_type=vueData&_tag=vue_internet_ethport_data&_=${Date.now()}`);
+      let r = await fetch(`/?_type=vueData&_tag=vue_internet_ethport_data&_=${Date.now()}`);
       if (!r.ok) return;
       const n = performance.now(), txt = await r.text(); // 响应头到达即取时间，和外网计数器同口径
       if (!Phys._pM) { // 终生只解析一次字典，零 GC；首包为空就下一秒再来
@@ -1426,7 +1441,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       }
       parseXml(txt, "OBJ_ETHPORT_STATE_ID").forEach(d => {
         if (d._InstID && d.EthPortStatus === '0') { // 只处理已连接的口
-          const u = s2b(d.EthPortSendRate), dn = s2b(d.EthPortRecvRate);
+          let u = s2b(d.EthPortSendRate), dn = s2b(d.EthPortRecvRate);
           if (d._InstID === Phys._wID) {
             if (!Phys.lT) Phys.lT = n;
             else if (Phys.wU !== u || Phys.wD !== dn) {
@@ -1438,7 +1453,9 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
             Phys.wU = u; Phys.wD = dn;
             if (recPhys) recPhys(u, dn);
           } else {
-            const s = Phys.p[Phys._pM[d._InstID] || d._InstID] ??= { u: u, dn: dn, tU: 0, tD: 0, lT: n };
+            const nm = Phys._pM[d._InstID] || d._InstID;
+            Phys.p[nm] ??= { u: u, dn: dn, tU: 0, tD: 0, lT: n };
+            const s = Phys.p[nm];
             if (s.u !== u || s.dn !== dn) {
               const ms = n - s.lT;
               s.tU += s.u > 0 ? (s.u + u) * ms * 0.0005 : (u > 0 ? u * 0.5 * CONFIG.portInterval : 0);
@@ -1449,44 +1466,26 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
           }
         }
       });
-      if ((S.ol || (S.ol = document.getElementById('gege-global-overlay')))?.style.display !== 'block') return; // 面板没打开 / 看板还没建好就不用写界面
+      if (document.getElementById('gege-global-overlay')?.style.display !== 'block') return; // 面板没打开 / 看板还没建好就不用写界面
       const g = S.bd?._g;
       if (!g) return;
       const db = g['gb-phys-data'], ks = Object.keys(Phys.p);
       if (db._k !== ks.length) { // 每秒一次的地方：网口集合变了才重排结构，平时只改文字
         db._k = ks.length; g['gb-phys-row'].style.display = ks.length ? 'flex' : 'none'; // 一个 LAN 口都没插就整行不占位，插上后下一秒自己出现
         db.innerHTML = ks.map(k => `<span style="margin-right:16px; white-space:nowrap; font-weight:normal; color:#333;">${k}:<span class="c-up" style="display:inline-block; min-width:55px; font-weight:bold; margin-left:6px; text-align:left;"></span><span class="c-down" style="display:inline-block; min-width:55px; font-weight:bold; margin-left:10px; text-align:left;"></span><span style="margin-left:6px; color:#666;">(<span style="color:#9c27b0;"></span>，<span style="color:#4caf50;"></span>)</span></span>`).join('');
-        // 每个网口 4 个文字节点：[速率1, 速率2, 积分1, 积分2]；_v 存上次数值做前置脏检查
+        // 每个网口 4 个文字节点：[速率1, 速率2, 积分1, 积分2]
         db._n = Array.from(db.children, e => [e.children[0], e.children[1], e.children[2].children[0], e.children[2].children[1]]);
-        db._v = ks.map(() => new Float64Array(4).fill(-1));
       }
+      const P = Phys.p, nn = db._n;
       for (let i = 0; i < ks.length; i++) {
-        const v = Phys.p[ks[i]], n = db._n[i], c = db._v[i];
-        if (c[0] !== v.dn) { c[0] = v.dn; n[0].textContent = fBy(v.dn); }
-        if (c[1] !== v.u) { c[1] = v.u; n[1].textContent = fBy(v.u); }
-        if (c[2] !== v.tD) { c[2] = v.tD; n[2].textContent = fSV(v.tD); }
-        if (c[3] !== v.tU) { c[3] = v.tU; n[3].textContent = fSV(v.tU); }
+        const v = P[ks[i]], n = nn[i];
+        n[0].textContent = fBy(v.dn); n[1].textContent = fBy(v.u); n[2].textContent = fSV(v.tD); n[3].textContent = fSV(v.tU);
       }
 
       if (CONFIG.lanPortMode === 1 && !S.hasW2 && Phys.lT) {
-        const bn = S.bd._n, mC = bn[25] !== 2;
-        if (g['gb-pwan-bps-container']) {
-          if (mC) g['gb-pwan-bps-container'].style.display = 'inline';
-          if (mC || bn[26] !== Phys.wU) { bn[26] = Phys.wU; g['gb-pwan-bps-up'].textContent = '🔼 ' + fB(Phys.wU); }
-          if (mC || bn[27] !== Phys.wD) { bn[27] = Phys.wD; g['gb-pwan-bps-down'].textContent = '🔽 ' + fB(Phys.wD); }
-        }
-        if (g['gb-pwan-vol-container']) {
-          if (mC) g['gb-pwan-vol-container'].style.display = 'flex';
-          if (mC || bn[28] !== Phys.tU) { bn[28] = Phys.tU; g['gb-pwan-tot-up'].textContent = '🔼 ' + fV(Phys.tU); }
-          if (mC || bn[29] !== Phys.tD) { bn[29] = Phys.tD; g['gb-pwan-tot-down'].textContent = '🔽 ' + fV(Phys.tD); }
-          if (g['gb-pwan-zero-up']) {
-            if (mC || bn[30] !== Phys.zEU) { bn[30] = Phys.zEU; g['gb-pwan-zero-up'].textContent = Phys.zEU ? fSV(Phys.zEU) : ''; }
-            if (mC || bn[31] !== Phys.zED) { bn[31] = Phys.zED; g['gb-pwan-zero-down'].textContent = Phys.zED ? fSV(Phys.zED) : ''; }
-            if (mC || bn[32] !== Phys.zEUC) { bn[32] = Phys.zEUC; g['gb-pwan-zero-up-cnt'].textContent = Phys.zEUC || 0; }
-            if (mC || bn[33] !== Phys.zEDC) { bn[33] = Phys.zEDC; g['gb-pwan-zero-down-cnt'].textContent = Phys.zEDC || 0; }
-          }
-        }
-        bn[25] = 2;
+        const pb = g['gb-pwan-bps-container'], pv = g['gb-pwan-vol-container'];
+        if(pb) { pb.style.display = 'inline'; g['gb-pwan-bps-up'].textContent = '🔼 ' + fB(Phys.wU); g['gb-pwan-bps-down'].textContent = '🔽 ' + fB(Phys.wD); }
+        if(pv) { pv.style.display = 'flex'; g['gb-pwan-tot-up'].textContent = '🔼 ' + fV(Phys.tU); g['gb-pwan-tot-down'].textContent = '🔽 ' + fV(Phys.tD); if (g['gb-pwan-zero-up']) { g['gb-pwan-zero-up'].textContent = Phys.zEU ? fSV(Phys.zEU) : ''; g['gb-pwan-zero-down'].textContent = Phys.zED ? fSV(Phys.zED) : ''; g['gb-pwan-zero-up-cnt'].textContent = Phys.zEUC || 0; g['gb-pwan-zero-down-cnt'].textContent = Phys.zEDC || 0; } }
       }
     } catch (e) {console.warn(e);}
     finally { fPPRunning = !1; }
@@ -1514,18 +1513,20 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       if (!(k > 0)) CONFIG.外网计数器 = k & 2 || 1;
       if (WC.rx === undefined) WC.p = CONFIG.readSaveData !== 2 && Phys.lT > 0; // 物理积分不存档，读档模式只和逻辑 WAN 比
       // 积分只在速率变化时结账，此刻还有一段按当前速率没入账，补到计数器的采样时刻再比
-      let iU = WC.p ? Phys.tU + Phys.wU * (n - Phys.lT) * 0.001 : S.wTotUp + S.wInstUp * (n - S.wLT) * 0.001,
+      const iU = WC.p ? Phys.tU + Phys.wU * (n - Phys.lT) * 0.001 : S.wTotUp + S.wInstUp * (n - S.wLT) * 0.001,
         iD = WC.p ? Phys.tD + Phys.wD * (n - Phys.lT) * 0.001 : S.wTotDn + S.wInstDn * (n - S.wLT) * 0.001;
       // 首帧借积分当起点，两行数字从此对齐；读档模式接着存档里的计数器走，积分不再覆盖它
       const g = S.bd._g;
       if (WC.rx === undefined) { WC.u ??= iU; WC.d ??= iD; g['gb-wc-row'].style.display = 'flex'; g['gb-wc-src'].textContent = WC.p ? '(物理)' : '(逻辑)'; }
       else { WC.u += ((tx - WC.tx) >>> 0) * 8; WC.d += ((rx - WC.rx) >>> 0) * 8; }
       WC.tx = tx; WC.rx = rx;
-      g['gb-wc-up'].textContent = `🔼 ${fV(WC.u)}`;
-      g['gb-wc-down'].textContent = `🔽 ${fV(WC.d)}`;
+      const wu = WC.u, wd = WC.d;
+      g['gb-wc-up'].textContent = `🔼 ${fV(wu)}`;
+      g['gb-wc-down'].textContent = `🔽 ${fV(wd)}`;
+      let qU, qD;
   // 积分精度的百分比文本，保留两位小数（分子为积分值，分母为计数器值）
-      g['gb-wc-pu'].textContent = WC.u ? (iU = (iU * 1e4 / WC.u + .5) | 0, `${(iU / 100) | 0}${P2[iU % 100]}%`) : '--';
-      g['gb-wc-pd'].textContent = WC.d ? (iD = (iD * 1e4 / WC.d + .5) | 0, `${(iD / 100) | 0}${P2[iD % 100]}%`) : '--';
+      g['gb-wc-pu'].textContent = wu ? (qU = (iU * 1e4 / wu + .5) | 0, (qU / 100 | 0) + (qU % 100 < 10 ? '.0' : '.') + qU % 100 + '%') : '--';
+      g['gb-wc-pd'].textContent = wd ? (qD = (iD * 1e4 / wd + .5) | 0, (qD / 100 | 0) + (qD % 100 < 10 ? '.0' : '.') + qD % 100 + '%') : '--';
     } catch (e) {console.warn(e);}
     finally { fWCRunning = !1; }
   }
@@ -1545,16 +1546,16 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
     if (!bigReq) bigReq = (async () => {
       const liR = await fetch(`/?_type=vueData&_tag=localnet_lan_info_lua&_=${Date.now()}`);
       if (!liR.ok) throw new Error(`HTTP ${liR.status}`);
-      const liT = await liR.text();
+      let liT = await liR.text();
       if (!liT.includes('<OBJ_LAN_INFO_ID>')) throw new Error("OBJ_LAN_INFO_ID 缺失");
-      const dL = parseXml(liT, "OBJ_LAN_INFO_ID");
+      let dL = parseXml(liT, "OBJ_LAN_INFO_ID");
       uRSSI(dL);
       if (typeof window.gegeLastLanFingerprint === 'string') {
-        const mS = new Set(window.gegeLastLanFingerprint ? window.gegeLastLanFingerprint.split('|') : []),
+        let mS = new Set(window.gegeLastLanFingerprint ? window.gegeLastLanFingerprint.split('|') : []),
           nHD = Object.create(null);
         dL.forEach(d => {
           if (d.Active === '1' && d.MACAddress && d.MACAddress !== "00:00:00:00:00:00") {
-            const m = nM(d.MACAddress);
+            let m = nM(d.MACAddress);
             if (!mS.has(m)) { // 官方列表里已有的 MAC 之外的在线设备，就是“隐藏设备”
               let bI = d.Interface || "";
               if (d.IFAliasName === 'SSID1') bI = 'wl0';
@@ -1658,15 +1659,19 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       if (CONFIG.forceMeshMode === 2) {
         const liR = await fetch(`/?_type=vueData&_tag=localnet_lan_info_lua&_=${ts}`);
         if (liR.ok) {
-          const dL = parseXml(await liR.text(), "OBJ_LAN_INFO_ID"), iI_arr = [], mA = [], nHD = Object.create(null);
+          let liT = await liR.text();
           lST = performance.now();
           cDC = 0;
+          let iI_arr = [], mA = [],
+            nHD = Object.create(null),
+            dL = parseXml(liT, "OBJ_LAN_INFO_ID");
           uRSSI(dL);
           dL.forEach(d => {
             if (d.MACAddress && d.MACAddress !== "00:00:00:00:00:00") {
               cDC++;
-              const m = nM(d.MACAddress), bN = d.DevName || d.HostName || d.DisplayedPictureName || d.AliasName || "未知设备";
-              let bI = d.Interface || "";
+              let m = nM(d.MACAddress),
+                bN = d.DevName || d.HostName || d.DisplayedPictureName || d.AliasName || "未知设备",
+                bI = d.Interface || "";
               if (d.IFAliasName === 'SSID1') bI = 'wl0';
               else if (d.IFAliasName === 'SSID5') bI = 'wl4';
               mA.push(m);
@@ -1702,7 +1707,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
           } catch(e) {console.warn(`[哥哥科技] Mesh狙击失败`, e.message);}
           if (mDC !== null) {
             if (lF !== window.gegeLastLanFingerprint && typeof window.gegeLastLanFingerprint === 'string') {
-              const oM = new Set(window.gegeLastLanFingerprint ? window.gegeLastLanFingerprint.split('|') : []);
+              let oM = new Set(window.gegeLastLanFingerprint ? window.gegeLastLanFingerprint.split('|') : []);
               (lF ? lF.split('|') : []).forEach(m => {
                 if (!oM.has(m) && window.gegeHiddenDevices[m]) {
                   delete window.gegeHiddenDevices[m];
@@ -1732,16 +1737,16 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       }
       // ---- 4. 逐个“狙击”隐藏设备：用按 MAC 查询的详情接口补上它们的速率，并入设备列表文本 ----
       if (CONFIG.forceMeshMode !== 2) {
-        const hM = Object.keys(window.gegeHiddenDevices ?? {});
+        let hM = Object.keys(window.gegeHiddenDevices ?? {});
         if (hM.length > 0) {
-          const iI_arr = [];
-          for (const m of hM) {
+          let iI_arr = [];
+          for (let m of hM) {
             try {
               const mt = window.gegeHiddenDevices[m];
               if (!mt?.origMac) continue;
               const sR = await fetch(`/?_type=vueData&_tag=localnet_lan_detailinfo_lua&MACAddress=${encodeURIComponent(mt.origMac)}&_=${Date.now()}`);
               if (!sR.ok) continue;
-              const sD = parseXml(await sR.text(), "OBJ_LANINFO_BYMAC")[0];
+              let sD = parseXml(await sR.text(), "OBJ_LANINFO_BYMAC")[0];
               if (sD) {
                 iI_arr.push(`<Instance><ParaName>MACAddress</ParaName><ParaValue>${escapeHTML(m)}</ParaValue><ParaName>IPAddress</ParaName><ParaValue>${sD.IPAddress||""}</ParaValue><ParaName>AliasName</ParaName><ParaValue>${escapeHTML(mt.name)}</ParaValue><ParaName>HostName</ParaName><ParaValue>${escapeHTML(mt.name)}</ParaValue><ParaName>Interface</ParaName><ParaValue>${escapeHTML(mt.iface)}</ParaValue><ParaName>UpRate</ParaName><ParaValue>${sD.UploadSpeed||0}Kbps</ParaValue><ParaName>DownRate</ParaName><ParaValue>${sD.DownloadSpeed||0}Kbps</ParaValue><ParaName>UpThroughput</ParaName><ParaValue>${(+sD.BytesSend || 0) * 0.001}</ParaValue><ParaName>DownThroughput</ParaName><ParaValue>${(+sD.BytesReceived || 0) * 0.001}</ParaValue><ParaName>OnlineDuration</ParaName><ParaValue>${+(sD.OnlineTimes || 0)}</ParaValue></Instance>`);
               }
@@ -1870,11 +1875,12 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
 // 精度。 你是对的。1 个单位的粒度相对于几百 MB 到几 GB 的累计流量可以忽略不计，我上一条写成"受固件字段限制"是看错了量级，这句话回撤。漫游是唯一的问题。 这和代码一致，回退状态机整套都是围绕漫游写的。积分，同时是漫游异常的第二见证人。内外网比例的规则是：LAN 积分和高精统计吻合就取平均，有分歧就取更接近 WAN 的那个。也就是说，官方计数器在漫游时出毛病，就靠积分来仲裁。这些和你的推测并不矛盾，甚至支持它：积分最初是唯一的主轨，后来退居为小字，成了仲裁漫游异常的见证人，等状态机把漫游修好后，它的必要性下降，但作者没删，还留在界面里。我先写"积分是核心"，后面又顺着你说"可能只是调试遗留"，两种说法都不准确，更接近"从主轨变成了交叉验证的保险"。Tag 命名我也看到了，有 5.9.9d、5.9.9g、5.9.9Gz，还有 5.9.9.ge(哥) 这种谐音写法。确实够有趣。
 // 没有 7z 工具，也没有网络，装不了 py7zr。7z 容器格式不复杂，Python 自带 lzma，我自己写个最小解包器。头部解析成功：1162 个文件，一个 LZMA 实心块，解压后约 71 MB (SI)，里面有完整的 .git。现在解包。git fsck 无报错，共 414 个提交、40 个 tag，时间从 04-30 到 11-07。tag 6.0.8 的代码主体与你上传的文件完全一致，差别只在文件头的元数据。
 // =====================================================================================
-  setInterval(() => {
-    const i = document.createElement('iframe');
+  const tKA = () => {
+    let i = document.createElement('iframe');
     i.id = 'gege-keepalive-iframe';
     i.style.display = 'none';
-    i.src = `${window.location.origin}${["/#/sys", "/#/app", "/#/wlan/"][Math.random() * 3 | 0]}`;
+    const p = ["/#/sys", "/#/app", "/#/wlan/"];
+    i.src = `${window.location.origin}${p[Math.floor(Math.random()*p.length)]}`;
     document.getElementById('gege-keepalive-iframe')?.remove();
     document.body.appendChild(i);
     setTimeout(() => {
@@ -1882,7 +1888,8 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
         i.src = 'about:blank';
         i.remove();
       }}, 12000);
-  }, 720000); // 不在首帧触发，首次在 12 分钟后；对不兼容的设备，保活 URL 会直接显示 404/Forbidden，推迟后故障不再一开机就糊脸
+  };
+  setInterval(tKA, 720000); // 不在首帧触发，首次在 12 分钟后；对不兼容的设备，保活 URL 会直接显示 404/Forbidden，推迟后故障不再一开机就糊脸
   const gegeBoot = () => {
     setTimeout(() => { // 兜底：加载一分钟后，若官方页面一次相关 XHR 都没触发过引擎，就主动启动
       if (!window.gegeTimerStarted && window.startGegePrecisionEngine) window.startGegePrecisionEngine();
