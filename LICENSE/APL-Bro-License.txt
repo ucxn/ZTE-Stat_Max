@@ -1,6 +1,6 @@
-ADAPTIVE PUBLIC LICENSE for Bro 0.1
+ADAPTIVE PUBLIC LICENSE for Bro 0.2
 ucxn@outlook.com
-2026-11-25
+2026-12-03
 
 THE LICENSED WORK IS PROVIDED UNDER THE TERMS OF THIS ADAPTIVE PUBLIC LICENSE ("LICENSE"). ANY USE, REPRODUCTION OR DISTRIBUTION OF THE LICENSED WORK CONSTITUTES RECIPIENT'S 
 ACCEPTANCE OF THIS LICENSE AND ITS TERMS, WHETHER OR NOT SUCH RECIPIENT READS THE TERMS OF THIS LICENSE. "LICENSED WORK" AND "RECIPIENT" ARE DEFINED BELOW.
@@ -105,7 +105,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	days after first distribution of that Subsequent Contributor's Subsequent Work.
         (b) All Distributors must distribute the Licensed Work in accordance with the terms of the License, and must include a copy of this License (including without limitation 
 	Exhibit A and the accompanying Supplement File) with each copy of the Licensed Work distributed. In particular, this License must be prominently distributed with the Licensed 
-	Work in a file called "APL-Bro-0.1.txt." In addition, the License Notice in Part 5 of Exhibit A must be included at the beginning of all Source Code files, and viewable to a user 
+	Work in a file called "APL-Bro-License.txt." In addition, the License Notice in Part 5 of Exhibit A must be included at the beginning of all Source Code files, and viewable to a user 
 	in any executable such that the License Notice is reasonably brought to the attention of any party using the Licensed Work.
 
     3.2. EXECUTABLE DISTRIBUTIONS OF THE LICENSED WORK.
@@ -137,10 +137,11 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	look for such a notice.
 
     3.5. NO DISTRIBUTION REQUIREMENTS FOR INTERNALLY USED MODIFICATIONS.
-    Notwithstanding Sections 3.2, 3.3 and 3.4, Recipient may, internally within its own corporation or organization use the Licensed Work, including the Initial Work and Subsequent Works, 
-	and make Modifications for internal use within Recipient's own corporation or organization (collectively, "INTERNAL USE MODIFICATIONS"). The Recipient shall have no obligation to 
-	distribute, in either Source Code or Executable form, any such Internal Use Modifications made by Recipient in the course of such internal use, except where required below in this 
-	Section 3.5. All Internal Use Modifications distributed to any Person, whether or not a Third Party, shall be distributed pursuant to and be accompanied by the terms of this License. 
+	Subject always to strict compliance with Sections 3.10, 3.11, and 10.2, and notwithstanding Sections 3.2, 3.3 and 3.4, Recipient may, internally within its own corporation or
+	organization use the Licensed Work, including the Initial Work and Subsequent Works, and make Modifications for internal use within Recipient's own corporation or organization
+	(collectively, "INTERNAL USE MODIFICATIONS"). The Recipient shall have no obligation to distribute, in either Source Code or Executable form, any such Internal Use Modifications
+	made by Recipient in the course of such internal use, except where required below in this Section 3.5.
+	All Internal Use Modifications distributed to any Person, whether or not a Third Party, shall be distributed pursuant to and be accompanied by the terms of this License. 
 	If the Recipient chooses to distribute any such Internal Use Modifications to any Third Party, then the Recipient shall be deemed a Subsequent Contributor, and any such Internal Use 
 	Modifications distributed to any Third Party shall be deemed a Subsequent Work originating from that Subsequent Contributor, and shall from the first such instance become part of the 
 	Licensed Work that must thereafter be distributed and made available to third parties in accordance with the terms of Sections 3.1 to 3.4 inclusive.
@@ -155,7 +156,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	the Licensed Work portion of the Larger Work.
 
     3.8. DESCRIPTION OF DISTRIBUTED MODIFICATIONS.
-        (a) Each Subsequent Contributor (including the Initial Contributor where the Initial Contributor also qualifies as a Subsequent Contributor) must cause each Subsequent Work created or 
+        (a) Each Subsequent Contributor (expressly excluding the Initial Contributor, who has no obligation under this Section 3.8) must cause each Subsequent Work created or 
 		contributed to by that Subsequent Contributor to contain a file documenting the changes, in accordance with the requirements of Part 1 of the Supplement File, that such Subsequent 
 		Contributor made in the creation or contribution to that Subsequent Work. If no Supplement File exists or no requirements are set out in Part 1 of the Supplement File, then Subsequent
 		Contributors shall themselves be responsible for adequately documenting any changes they make that result in Subsequent Works.
@@ -176,15 +177,19 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
     3.10. RECOGNITION OF INITIAL CONTRIBUTOR.
         As a significant attribution to the Initial Contributor, in the hope that its promotional value may help justify the time, money and effort invested in writing the Initial Work, the 
 		Initial Contributor may include in Part 2 of the Supplement File a requirement that each time an executable program resulting from the Initial Work or any Subsequent Work, or 
-		a program dependent thereon, is launched or run, a prominent display of the Initial Contributor's attribution information must occur (the "ATTRIBUTION INFORMATION"). The 
-		Attribution Information can be included at the beginning of each Source Code file. For greater certainty, the Initial Contributor may specify in the Supplement File that the 
-		above attribution requirement only applies to an executable program resulting from the Initial Work or any Subsequent Work, but not a program dependent thereon. The intent is 
-		to provide for PROMINENT attribution.
+		a program dependent thereon, is launched or run, a prominent display of the Initial Contributor's attribution information must occur (the "ATTRIBUTION INFORMATION").
+
+		The Attribution Information must be prominently displayed in the end-user interface; attribution in the Source Code is never valid in substitution for prominent display in the end-user
+		interface and does not satisfy the attribution obligation, provided, however, that any attribution already existing in the Source Code must not be deleted or altered.
+        The intent is to provide for PROMINENT attribution.
 
     3.11. For greater certainty, 
 	    Any occurrence of 「哥哥科技」 or 「哥哥」 or 「明明不远」, and any occurrence matching the pattern /\bBro(?:ther)?(?:[\W_]*?Tech)?(?![A-Z0-9])/i
 		whether literal or in any substantially equivalent representation, incorporated into or already existing in the Source Code shall not be altered or tampered with in any manner.
 		Any links that include 『2216485229713』 must not be altered or tampered with in any manner.
+
+	THIS SECTION 3.11 AND SECTION 10.2 CONSTITUTE THE MOST ESSENTIAL PART OF THIS LICENSE. NO USE, REPRODUCTION, MODIFICATION, OR DISTRIBUTION OF ANY LICENSED WORK IS AUTHORIZED HEREUNDER
+	EXCEPT IN STRICT COMPLIANCE WITH THESE ATTRIBUTION REQUIREMENTS.
 
 4. COMMERCIAL USE AND INDEMNITY.
     4.1. COMMERCIAL SERVICES.
@@ -208,7 +213,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 
 5. VERSIONS OF THE LICENSE.
     5.1. NEW VERSIONS.
-    The Initial Contributor may publish revised and/or new versions of the License from time to time. Each version will be given a distinguishing version number.
+    The Initial Contributor may publish revised and/or new versions of the License from time to time. Each revised version will be identified by a unique revision date (and/or version identifier).
 
     5.2. EFFECT OF NEW VERSIONS.
     Once the Licensed Work or any portion thereof has been published by Initial Contributor under a particular version of the License, Recipient may choose to continue to use it under the 
@@ -219,11 +224,9 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 
 6. DISCLAIMER OF WARRANTY.
     6.1. GENERAL DISCLAIMER.
-    EXCEPT AS EXPRESSLY SET FORTH IN THIS LICENSE, THE LICENSED WORK IS PROVIDED UNDER THIS LICENSE ON AN "AS IS" BASIS, WITHOUT ANY REPRESENTATION, WARRANTY, GUARANTEE, ASSURANCE OR CONDITION 
-	OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, WITHOUT LIMITATION, WARRANTIES OR CONDITIONS OF TITLE, NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. THE ENTIRE 
-	RISK AS TO THE QUALITY AND PERFORMANCE OF THE LICENSED WORK IS WITH RECIPIENT. SHOULD ANY LICENSED WORK PROVE DEFECTIVE IN ANY RESPECT, RECIPIENT (NOT THE INITIAL CONTRIBUTOR OR ANY 
-	SUBSEQUENT CONTRIBUTOR) ASSUMES THE COST OF ANY NECESSARY SERVICING, REPAIR OR CORRECTION. THIS CLAUSE CONSTITUTES AN ESSENTIAL PART OF THIS LICENSE. NO USE OF ANY LICENSED WORK IS 
-	AUTHORIZED HEREUNDER EXCEPT UNDER THIS LICENSE INCLUDING WITHOUT LIMITATION THIS DISCLAIMER.
+	Except as expressly set forth in this License, the Licensed Work is provided on an "AS IS" basis, without warranty, representation, or condition of any kind, either express or implied,
+	including without limitation any warranties of title, non-infringement, merchantability, or fitness for a particular purpose. The entire risk as to the quality and performance of the
+	Licensed Work rests with Recipient.
 
     6.2. RESPONSIBILITY OF RECIPIENTS.
     Each Recipient is solely responsible for determining the appropriateness of using and distributing the Licensed Work and assumes all risks associated with its exercise of rights under 
@@ -246,32 +249,24 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		their respective Sections 2, 3, 4, 5, 6, 7 and 8, mutatis mutandis, for so long as the respective sublicensees (i.e. other Recipients) remain in compliance with the terms of the 
 		copy of this License under which such sublicensees received rights to the Licensed Work. Any termination of such Other Licenses shall be pursuant to their respective Section 7, 
 		mutatis mutandis. Provisions which, by their nature, must remain in effect beyond the termination of this License shall survive.
-    7.5. Upon any termination of this License by or with respect to a particular Recipient, Sections 4.1, 4.2, 6.1, 6.2, 7.4, 7.5, 8.1, and 8.2, together with all provisions of this License 
-		necessary for the interpretation and enforcement of same, shall expressly survive such termination.
+    7.5. Upon any termination of this License by or with respect to a particular Recipient, Sections 3.10, 3.11, 4.1, 4.2, 6.1, 6.2, 7.3, 7.4, 7.5, 8.1, 8.2, 9, 10.1, 10.2, 10.4, 10.5, and 10.8,
+	    together with all continuing attribution obligations on any existing or previously distributed copies and derivatives, shall expressly survive such termination.
 
 8. LIMITATION OF LIABILITY.
-    8.1. IN NO EVENT SHALL ANY OF INITIAL CONTRIBUTOR, ITS SUBSIDIARIES, OR AFFILIATES, OR ANY OF ITS OR THEIR RESPECTIVE OFFICERS, DIRECTORS, EMPLOYEES, AND/OR AGENTS (AS THE CASE MAY BE), 
-	HAVE ANY LIABILITY FOR ANY DIRECT DAMAGES, INDIRECT DAMAGES, PUNITIVE DAMAGES, INCIDENTAL DAMAGES, SPECIAL DAMAGES, EXEMPLARY DAMAGES, CONSEQUENTIAL DAMAGES OR ANY OTHER DAMAGES WHATSOEVER 
-	(INCLUDING WITHOUT LIMITATION LOSS OF USE, DATA OR PROFITS, OR ANY OTHER LOSS ARISING OUT OF OR IN ANY WAY RELATED TO THE USE, INABILITY TO USE, UNAUTHORIZED USE, PERFORMANCE, OR 
-	NON-PERFORMANCE OF THE LICENSED WORK OR ANY PART THEREOF OR THE PROVISION OF OR FAILURE TO PROVIDE SUPPORT SERVICES, OR THAT RESULT FROM ERRORS, DEFECTS, OMISSIONS, DELAYS IN OPERATION 
-	OR TRANSMISSION, OR ANY OTHER FAILURE OF PERFORMANCE), HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
-	IN RELATION TO OR ARISING IN ANY WAY OUT OF THIS LICENSE OR THE USE OR DISTRIBUTION OF THE LICENSED WORK OR THE EXERCISE OF ANY RIGHTS GRANTED HEREUNDER, EVEN IF ADVISED OF THE 
-	POSSIBILITY OF SUCH DAMAGES. THIS LIMITATION OF LIABILITY SHALL NOT APPLY TO LIABILITY FOR DEATH OR PERSONAL INJURY RESULTING FROM SUCH PARTY'S NEGLIGENCE TO THE EXTENT APPLICABLE 
-	LAW PROHIBITS SUCH LIMITATION. THIS CLAUSE CONSTITUTES AN ESSENTIAL PART OF THIS LICENSE. NO USE OF ANY LICENSED WORK IS AUTHORIZED HEREUNDER EXCEPT UNDER THIS LICENSE INCLUDING WITHOUT 
-	LIMITATION THE LIMITATIONS SET FORTH IN THIS SECTION 8.1.
-    8.2. EXCEPT AS EXPRESSLY SET FORTH IN THIS LICENSE, EACH RECIPIENT SHALL NOT HAVE ANY LIABILITY FOR ANY EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING WITHOUT LIMITATION LOST PROFITS), 
-	HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OR DISTRIBUTION OF 
-	THE LICENSED WORK OR THE EXERCISE OF ANY RIGHTS GRANTED HEREUNDER, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. THIS LIMITATION OF LIABILITY SHALL NOT APPLY TO LIABILITY FOR 
-	DEATH OR PERSONAL INJURY RESULTING FROM SUCH PARTY'S NEGLIGENCE TO THE EXTENT APPLICABLE LAW PROHIBITS SUCH LIMITATION.
-	THE LIMITATIONS OF LIABILITY IN THIS SECTION 8.2 SHALL NOT APPLY TO ANY LIABILITY OF A RECIPIENT TO THE INITIAL CONTRIBUTOR ARISING FROM BREACH OF THIS LICENSE OR INFRINGEMENT OF THE
-	INITIAL CONTRIBUTOR'S INTELLECTUAL PROPERTY RIGHTS IN THE LICENSED WORK.
+    8.1. LIMITATION OF LIABILITY OF INITIAL CONTRIBUTOR.
+    To the fullest extent permitted by applicable law, in no event shall the Initial Contributor (or its affiliates, agents, or co-authors) be liable for any direct, indirect, incidental, special,
+	exemplary, punitive, or consequential damages (including loss of data, profits, or use) arising out of or relating to this License or the Licensed Work, under any theory of liability, even if
+	advised of the possibility of such damages.
+    8.2. LIMITATION OF LIABILITY OF RECIPIENTS.
+    Except for liability to the Initial Contributor arising from a breach of this License (particularly the Attribution Requirements) or infringement of intellectual property rights, no Recipient
+	shall be liable to another Recipient for exemplary or consequential damages arising out of the use or distribution of the Licensed Work.
 
 9. GOVERNING LAW AND LEGAL ACTION.
     9.1. This License shall be governed by and construed in accordance with the laws of the Governing Jurisdiction assigned in Part 3 of Exhibit A, without regard to its conflict of law provisions. 
 		No party may bring a legal action under this License more than Three (3) years after the cause of the action arose; provided, however, that to the extent any applicable mandatory provision of 
 		the laws of the People's Republic of China provides otherwise, such mandatory provision shall govern. Each party waives its rights (if any) to a jury trial in any litigation arising under this
-		License. Note that if the Governing Jurisdiction is not assigned in Part 3 of Exhibit A, then the Governing Jurisdiction shall be the State of New York.
-    9.2. The courts of the Governing Jurisdiction shall have jurisdiction, but not exclusive jurisdiction, to entertain and determine all disputes and claims, whether for specific performance, 
+		License. Note that if the Governing Jurisdiction is not assigned in Part 3 of Exhibit A, then the Governing Jurisdiction shall be the P.R. China, with venue in the courts of Wuhan City.
+    9.2. The courts of the Governing Jurisdiction shall have jurisdiction, exclusive jurisdiction, to entertain and determine all disputes and claims, whether for specific performance, 
 		injunction, damages or otherwise, both at law and in equity, arising out of or in any way relating to this License, including without limitation, the legality, validity, existence 
 		and enforceability of this License. Each party to this License hereby irrevocably attorns to and accepts the jurisdiction of the courts of the Governing Jurisdiction for such purposes.
     9.3. Except as expressly set forth elsewhere herein, in the event of any action or proceeding brought by any party against another under this License the prevailing party shall be entitled 
@@ -305,18 +300,27 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 
         (b) The rights to use this software are granted to you ONLY subject to the absolute condition precedent of your complete, continuous, and strict compliance with the prominent
 		attribution requirements herein. If you are unable to comprehend the legal implications of these terms, you are advised to consult independent legal counsel. Conversely,
-		under no circumstances may you isolate, sever, or selectively apply the rights-granting clauses without fulfilling the prominent attribution obligations. Should you fail to
-		understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the
-		official original link or download the software exclusively for personal, local use; any and all other operations or distributions are strictly prohibited.
+		under no circumstances may you isolate, sever, or selectively apply the rights-granting clauses without fulfilling the prominent attribution obligations. 
+		
+		Should you fail to understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the
+		official original link or download the software exclusively for personal, local use in its strictly unmodified original form; any and all other operations or distributions are strictly prohibited.
 
 		EXPRESS RESERVATION OF RIGHTS AND OBLIGATIONS: This guide is provided solely for instructional compliance purposes. It does NOT, under any circumstances, operate as an implicit
 		or explicit grant of any additional rights or licenses beyond the primary agreement. Furthermore, it does NOT waive, substitute, or dilute any of your strict obligations
 		under the primary licenses and the BroTech Prominent Attribution Terms and 3.11. Adherence to this guide is merely a compliant implementation method for integration scenarios,
 		and shall by no means exempt you from the absolute and simultaneous satisfaction of all conditions precedent set forth above.
+
+		(c) Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete
+		work. In all cases, at least one page of the resulting work must contain the attribution. Attribution must not be hidden away solely in deep or secondary menus that users
+		rarely visit. It must be placed near the relevant interface, framework, module, or area that primarily uses my code.
 		
-		（begin）The following guidelines apply strictly and exclusively to the specific scenario where you integrate this software into a larger, overarching work, rendering it
+		(d)【EGIN GUIDELINE】 - Instructional Compliance Only — Attribution Obligations Can Only Grow -
+		The integration guidance within this Section 10.2(d) is provided solely for instructional compliance purposes. It grants no additional rights or licenses beyond the primary
+		terms; the primary terms of this License (including Sections 3.10, 3.11, and 10.2(a)–(c)) govern, the attribution obligations here can only grow, and where they differ,
+		the interpretation more protective of the attribution shall prevail.
+
+		The following guidelines apply strictly and exclusively to the specific scenario where you integrate this software into a larger, overarching work, rendering it
 		structurally or technically impossible to preserve the original unmodified End User Interface (UI) and its attribution design in their exact original form.
-		
 		Should you, as a developer, integrate this software into a larger work or project, you must strictly adhere to the following display protocols: The physical|logical prominence
 		of the attribution (including but not limited to layout style, font size, color, and contrast) shall absolutely NOT be altered or diminished in any manner. When developing
 		based on this program, the absolute depth level of the attribution within the End User Interface (UI) hierarchy actually accessible to end users must remain unchanged;
@@ -326,11 +330,8 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 
 		For instance, when an end-user navigates into a module or feature primarily powered by this software, the text "哥哥科技" (Brother Tech) MUST be displayed prominently and
 		without alteration in the exact original position designed by the Author on the GUI of that specific directory/module. Any attempt to fold, collapse, or relocate the attribution
-		into secondary or hidden menus is strictly forbidden.（end）
-
-		Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete
-		work. In all cases, at least one page of the resulting work must contain the attribution. Attribution must not be hidden away solely in deep or secondary menus that users
-		rarely visit. It must be placed near the relevant interface, framework, module, or area that primarily uses my code.
+		into secondary or hidden menus is strictly forbidden. Adherence to this Section 10.2(d) or the external summary is merely a compliant implementation path for integration scenarios;
+		the primary License governs, and the attribution obligations can only grow. （END GUIDELINE）
 
     10.3. The application of the United Nations Convention on Contracts for the International Sale of Goods is expressly excluded.
     10.4. Except for the Attribution Requirements, which are governed by the next paragraph, the language in all parts of this License shall be construed simply according to its
@@ -357,11 +358,11 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		shall not be mandatory only to the extent that compliance with them would prevent, conflict with, or take priority over compliance with the Attribution Requirements,
 		so that none of them can hold attribution back or come into conflict with the requirement that it be prominent, mandatory, and no weaker than the original.
     10.6. The paragraph headings of this License are for reference and convenience only and are not a part of this License, and they shall have no effect upon the construction or interpretation 
-		of any part hereof.
+		of any part hereof except where a heading expressly states a substantive attribution principle.
     10.7. Each of the terms "including", "include" and "includes", when used in this License, is not limiting whether or not non-limiting language (such as "without limitation" or 
 		"but not limited to" or words of similar import) is used with reference thereto.
-    10.8. This License and notices relating thereto are drawn up in English. Where the Author publishes a Chinese version of any provision,
-	the Chinese version prevails, and the English text shall be read consistently with it.
+    10.8. This License and notices relating thereto are drawn up in English. Where the Author publishes a Chinese version of any provision, the Chinese version prevails,
+	and the English text shall be read consistently with it. Where they differ, the interpretation more protective of the attribution shall prevail.
 
 //***THE LICENSE TERMS END HERE (OTHER THAN AS SET OUT IN EXHIBIT A).***//
 EXHIBIT A (to the Adaptive Public License of Bro-Tech)
@@ -401,16 +402,20 @@ EXHIBIT A (to the Adaptive Public License of Bro-Tech)
     [   ] 	E. "THIRD PARTY" means any third party except for any Person directly or indirectly controlling, controlled by, or under common control with the Subsequent Contributor. 
 			For purposes of this definition, "control" shall mean the power to direct or cause the direction of, the management and policies of such Person whether through the 
 			ownership of voting interests, by contract, or otherwise.
-
     The default definition of "THIRD PARTY" is the definition set forth in paragraph A, if NONE OR MORE THAN ONE of paragraphs A, B, C, D or E in this Part 4 are selected by the Initial Contributor.
+
+	The default definition of "THIRD PARTY" is the definition set forth in paragraph A, if NONE OR MORE THAN ONE of paragraphs A, B, C, D or E in this Part 4 are selected by the Initial Contributor.
+
+    For the avoidance of doubt, any "Third Party" exception under this Part 4 and any internal-use provision under Section 3.5 apply solely to the obligation to publicly release Source Code for Internal Use Modifications;
+	under no circumstances do they exempt any internal use, internal modification, or intra-group deployment from strict and full compliance with the Attribution Requirements (including Sections 3.10, 3.11, and 10.2).
 
     PART 5: NOTICE
 	THE LICENSED WORK IS PROVIDED UNDER THE TERMS OF THE ADAPTIVE PUBLIC LICENSE ("LICENSE") AS FIRST COMPLETED BY: 哥哥科技（Bro-Tech）.
  
 	ANY USE, PUBLIC DISPLAY, PUBLIC PERFORMANCE, REPRODUCTION OR DISTRIBUTION OF, OR PREPARATION OF DERIVATIVE WORKS BASED ON, THE LICENSED WORK CONSTITUTES RECIPIENT'S ACCEPTANCE OF THIS 
 	LICENSE AND ITS TERMS, WHETHER OR NOT SUCH RECIPIENT READS THE TERMS OF THE LICENSE. "LICENSED WORK" AND "RECIPIENT" ARE DEFINED IN THE LICENSE. A COPY OF THE LICENSE IS LOCATED IN THE 
-	TEXT FILE ENTITLED "APL-Bro-0.1.txt" ACCOMPANYING THE CONTENTS OF THIS FILE. IF A COPY OF THE LICENSE DOES NOT ACCOMPANY THIS FILE, A COPY OF THE LICENSE MAY ALSO BE OBTAINED AT THE DESIGNATED 
-	WEB SITE.
+	TEXT FILE ENTITLED "APL-Bro-License.txt" ACCOMPANYING THE CONTENTS OF THIS FILE. IF A COPY OF THE LICENSE DOES NOT ACCOMPANY THIS FILE, A COPY OF THE LICENSE MAY ALSO BE OBTAINED AT THE 
+	DESIGNATED WEB SITE.
     
 	Software distributed under the License is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License for the specific language governing rights 
 	and limitations under the License.

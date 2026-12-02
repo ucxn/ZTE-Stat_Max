@@ -1,6 +1,6 @@
 SUPPLEMENT FILE
 
-Adaptive Public License Bro 0.1 for Bro-Tech
+Adaptive Public License Bro 0.2 for Bro-Tech
 
 PART 1: DESCRIPTION OF DISTRIBUTED MODIFICATIONS
 

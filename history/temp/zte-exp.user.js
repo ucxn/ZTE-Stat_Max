@@ -24,7 +24,7 @@
 // @grant           GM_setValue
 // @grant           GM_getValue
 // @storageName     GBNPA_Storage_EXP
-// @license         LicenseRef-APL-Bro-0.1+ OR SUL-1.0 WITH AdditionRef-BroTech-Prominent-Attribution-Terms AND BR-BY-NC-1.0+
+// @license         LicenseRef-APL-Bro-0.2+ OR SUL-1.0 WITH AdditionRef-BroTech-Prominent-Attribution-Terms AND BR-BY-NC-1.0+
 // @run-at          document-start
 // ==/UserScript==
 

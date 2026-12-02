@@ -2,16 +2,16 @@
 
 2026.11.24
 
-*This license is adapted from the poly [standardized License](https://polyformproject.org/licenses). This modified version is not affiliated with the Origin Project.*
+*This license is adapted from the polyform [standardized License](https://polyformproject.org/licenses). This modified version is not affiliated with the Origin Project.*
 ## Copyright © 2026 哥哥科技
 ⚖️ License
 Key Rules (核心规则):
 
 **BY (Attribution / 强制署名):**<br> 
 
-You MUST strictly preserve the attribution to 『哥哥科技』(Bro-Tech), In any form. 这是获得任何使用权不可协商的前置条件。
+You MUST strictly preserve the attribution to 『哥哥科技』, In any form. 这是获得任何使用权不可协商的前置条件。
 
-**P (Prominent / 显著):**</br>
+**P (Prominent / 显著):**<br/>
 
 *The rule of name*: This applies to, without limitation, the code, the GUI, the end-user display, and every other place where the Author has placed the name. Whether in its literal text, its substance, or its presentation, the prominence of the attribution must not be altered or reduced in any way, express or implied. Any reduction is prohibited, not only a significant one.
 
@@ -26,7 +26,7 @@ your licenses.
 
 ## Attribution
 
-The Bro-Tech's prominent attribution must be retained.</br>
+The Bro-Tech's prominent attribution must be retained.<br/>
 Where the project name, context, or other information already clearly identifies the referenced work and its technical field, some of the GitHub username, project name, or repository link information may be omitted, I'd personally prefer you keep them, but it's up to you.
 
 Under no circumstances may:
@@ -52,19 +52,20 @@ The rights to use this software are granted to you ONLY subject to the absolute 
 
 Should you fail to understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the official original link or download the software exclusively for personal, local use; any and all other operations or distributions are strictly prohibited.
 
-*EXPRESS RESERVATION OF RIGHTS AND OBLIGATIONS*: This section is provided solely for instructional compliance purposes. It does **NOT**, under any circumstances, operate as an implicit or explicit grant of any additional rights or licenses beyond the primary agreement. Furthermore, it does **NOT** waive, substitute, or dilute any of your strict obligations under the primary licenses and the [*BroTech Prominent Attribution Terms*](../LICENSE.markdown#brotech-prominent-attribution-terms). Adherence to this guide is merely a compliant implementation method for integration scenarios, and shall by no means exempt you from the absolute and simultaneous satisfaction of all conditions precedent set forth above.（begin）
+Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete work. In all cases, *at least one page of the resulting work must contain the attribution*. Attribution must not be hidden away solely in deep or secondary menus that users rarely visit. **It must be placed near the relevant interface, framework, module, or area that primarily uses my code.**
 
-The following guidelines apply strictly and exclusively to the specific scenario where you integrate this software into a larger, overarching work, rendering it structurally or technically impossible to preserve the original unmodified End User Interface and its attribution design in their exact original form.
+#### Integration Guidance
+*EXPRESS RESERVATION OF RIGHTS AND OBLIGATIONS*: This Integration Guidance subsection is provided solely for instructional compliance purposes. It grants no additional rights or licenses beyond the primary agreement, nor does it waive, substitute, or dilute any of your strict obligations under the primary licenses and the [*BroTech Prominent Attribution Terms*](../LICENSE.markdown#brotech-prominent-attribution-terms); the primary license terms govern, the attribution obligations here can only grow, and where they differ, the interpretation more protective of the attribution shall prevail.
 
-Should you, as a developer, integrate this software into a larger work or project, you must strictly adhere to the following display protocols: The physical|logical prominence of the attribution (including but not limited to layout style, font size, color, and contrast) shall absolutely NOT be altered or diminished in any manner.
+The following guidelines apply strictly and exclusively to the specific scenario where you integrate this software into a larger, overarching work, rendering it structurally or technically impossible to preserve the original unmodified End User Interface and its attribution design in their exact original form:
 
-When developing based on this program, the Absolute depth level of the attribution within the actual End-User Interface (UI) hierarchy must remain unchanged; Furthermore, upon integration into a larger work, its "Relative depth level" within the navigation and interaction architecture shall suffer no degradation.
+Should you, as a developer, integrate this software into a larger work or project, you must strictly adhere to the following display protocols: The physical and logical prominence of the attribution (including but not limited to layout style, font size, color, and contrast) shall absolutely NOT be altered or diminished in any manner.
+
+When developing based on this program, the Absolute depth level of the attribution within the actual End-User Interface (UI) hierarchy must remain unchanged; furthermore, upon integration into a larger work, its "Relative depth level" within the navigation and interaction architecture shall suffer no degradation.
 
 For instance, when an end-user navigates into a module or feature primarily powered by this software, the text "哥哥科技" MUST be displayed prominently and without alteration in the exact original position designed by the Author on the UI of that specific directory/module. Any attempt to fold, collapse, or relocate the attribution into secondary or hidden menus is strictly forbidden.
 
-The more practical guide is on [CopyRight.md](CopyRight.md#the-simplified-summary-for-quick-read)（end）
-
-Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete work. In all cases, *at least one page of the resulting work must contain the attribution*. Attribution must not be hidden away solely in deep or secondary menus that users rarely visit. **It must be placed near the relevant interface, framework, module, or area that primarily uses my code.**
+A more practical quick-read guide is available in [CopyRight.md](CopyRight.md#the-simplified-summary-for-quick-read).
 
 Where my code is used in more than one major place, the attribution shall be retained or added in each of them, with no upper limit.
 
@@ -170,7 +171,7 @@ product as a practical substitute for the software or another
 product, it definitely competes.
 
 
-*The rule of boundary*: You should not use it to build, market, or distribute any product or service that serves as a practical substitute for or competes with this software or any product the licensor or any of its affiliates provides using the software — regardless of technical platform, interface, programming language, or whether it is offered free of charge.  
+*The rule of boundary*: You must not use it to build, market, or distribute any product or service that serves as a practical substitute for or competes with this software or any product the licensor or any of its affiliates provides using the software — regardless of technical platform, interface, programming language, or whether it is offered free of charge.  
 
 如果您选择了这条授权路径，则您无需履行CopyLeft的义务，但**严禁**利用本软件开发、宣传或分发任何在功能或价值上构成其替代品的竞争性产品或服务（无论跨平台/接口形态/重写的编程语言为何，亦无论免费还是收费）。NC代表限制有竞争性的活动，无论是否属于同一业态。
 ## No Other Rights
@@ -199,6 +200,8 @@ and take practical steps to correct past violations, within
 end immediately.
 
 **BUT**, Under all circumstances, you must comply with the [***Attribution Terms***](#attribution), particularly the provisions protecting attribution. You must not, by any means, reduce the prominence of the attribution to any degree whatsoever, however slight. Otherwise, such use may not be regarded as fair use or as any other limitation or exception to copyright, and shall constitute an act of infringement; it shall be regarded as a material breach of this Agreement, and ***All* rights granted to you under this Agreement shall terminate immediately**. This provision shall take precedence over all other provisions of this Agreement. ➡️ For the avoidance of doubt, any termination under this paragraph is immediate, absolute, and non-curable, and **shall operate strictly without regard to any cure period** (including the aforementioned 25-day period), notice requirement, lapse of time, or any other condition whatsoever. ***It is by no means optional.***
+
+ Termination extinguishes your licensed rights only, and never releases or diminishes the continuing obligation to preserve prominent attribution on any existing or previously distributed copies and derivatives.
 
 ## Definitions
 The **licensor** is the individual or entity offering these
