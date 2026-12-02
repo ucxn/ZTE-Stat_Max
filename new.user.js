@@ -328,15 +328,18 @@ const WAN_COMPAT = [
   }
 
   const UNESC_MAP = { '&#32;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' }; // &#39; 来自 escapeHTML 拼的 Mesh 假 XML
-  function parseXml(xmlStr, tag) {
+  const RS_COL = ['', '#E7B05C', '#5394CC', '#4CAF50'], IF_24 = ['wl0', 'wlan0', 'wlan1', 'wl1'], IF_5 = ['wlan5', 'wl4', 'wlan4', 'wl3', 'wlan3'], MAC_RX = /([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/;
+  const RX_PARA = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g, RX_CLI = /<ParaName>(MACAddress|UpRate|DownRate|UpThroughput|DownThroughput|Interface|IPAddress|HostName|AliasName|DisplayedPictureName|OnlineDuration|OnlineTime|LeaseTime)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g, RX_UNESC = /&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g; // RX_CLI：客户端列表只放行用到的 13 个字段，其余字段在正则引擎里原地跳过，不回 JS
+  function parseXml(xmlStr, tag, rx = RX_PARA) {
     if (!xmlStr) return [];
     const list = [], a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
     if (a < 0 || b < 0) return list;
-    const body = xmlStr.slice(a + tag.length + 2, b), rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
+    const body = xmlStr.slice(a + tag.length + 2, b), amp = body.includes('&');
     let o = Object.create(null), has = 0, m;
+    rx.lastIndex = 0;
     while ((m = rx.exec(body)) !== null) {
       if (m[1] !== undefined) {
-        o[m[1]] = m[2].includes('&') ? m[2].replace(/&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, k => UNESC_MAP[k]) : m[2];
+        o[m[1]] = amp && m[2].includes('&') ? m[2].replace(RX_UNESC, k => UNESC_MAP[k]) : m[2];
         has = 1;
       } else if (has) {
         list.push(o); o = Object.create(null); has = 0;
@@ -403,7 +406,7 @@ const WAN_COMPAT = [
         cSD = 0;
       // ---- 3. 解析 LAN 设备列表 ----
       if (S.pLC !== lCxt) { // LAN 帧比 WAN 帧稀，同一份文本只解析、换算一次，挂在解析结果上给后面的 WAN 帧复用
-        S.pL = parseXml(lCxt, "OBJ_CLIENTS_ID"); S.pLC = lCxt;
+        S.pL = parseXml(lCxt, "OBJ_CLIENTS_ID", RX_CLI); S.pLC = lCxt;
         for (const d of S.pL) if (d.MACAddress) { d.m = nM(d.MACAddress); d.u = s2b(d.UpRate); d.dn = s2b(d.DownRate); d.uT = (+d.UpThroughput || 0) * 8000; d.dT = (+d.DownThroughput || 0) * 8000; d.on = +(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0); d.nm = d.AliasName || d.HostName || d.DisplayedPictureName || ""; } // 官方累计流量 KB → bit
       }
       const rm = window.gegeRenderedMacs; let iD = !!window.gegeForceUIRedraw;
@@ -620,19 +623,32 @@ const calcStageRatio = (W, L_int, L_hp) => {
 
   // ---[7]------------------------ 可视化部件：火花线 / 图标 / 信号 / 总速率曲线 ------------------------
   // 火花线：取 32 点环形缓冲里最近 16 个采样（从旧到新），按 maxValue 缩放到 ▂~█ 八档
-const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), _spBuf = new Uint16Array(16), SP_EMPTY = '                ';
+const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), SP_EMPTY = '                ';
 // 设备卡片的节点与数值缓存（it._gege）的模板：每张卡片都从它复制，所有卡片共用一个隐藏类。
 // uRSSI、uPHY、rUI 各自往里写的顺序不同，按需追加的话每张卡片形状不一，rUI 逐卡读缓存会退化成超多态。
 // 数值键初值 -1、字符串键 undefined：保证第一帧的“有没有变”判断一定成立
 const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, logo: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rssiNode: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, viaNode: undefined, zBadge: undefined,
   kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kOn: -1, vIU: -1, vOU: -1, vID: -1, vOD: -1, qU: -1, qD: -1, zK: -1, kC: undefined, kCol: undefined, pt: undefined, spU: undefined, spD: undefined, sv: undefined, rv: undefined };
-      function getSpark(ringArr, headIdx, maxVal) { // 16 码点一次直出扁平字符串，免 16 次 ConsString 拼接（快约 2.89 倍），据说单线程程序快=省CPU？那就不顾虑了。我要的是节约性能不狭义等于高跑分！
-        const k = 7 / maxVal;
-        for (let i = 0; i < 16; i++) {
-          const v = ringArr[(headIdx - 15 + i) & 31];
-          _spBuf[i] = SPRK_CC[v < 4 ? 0 : Math.min(7, Math.max(1, (v * k) | 0))]; // 1/2/3 是拦截、漫游、异常的哨兵值，按无流量画
-        }
-        return String.fromCharCode(_spBuf[0], _spBuf[1], _spBuf[2], _spBuf[3], _spBuf[4], _spBuf[5], _spBuf[6], _spBuf[7], _spBuf[8], _spBuf[9], _spBuf[10], _spBuf[11], _spBuf[12], _spBuf[13], _spBuf[14], _spBuf[15]);
+      function getSpark(ringArr, headIdx, maxVal) { // 16 个局部变量直接喂 fromCharCode：免中间 Uint16Array 读写；v ≤ maxVal 故无需 Math.min，非零至少画一格用 || 1（1/2/3 是拦截、漫游、异常的哨兵值，按无流量画）
+        const k = 7 / maxVal, b = headIdx - 15;
+        let v;
+        v = ringArr[b & 31]; const a0 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 1) & 31]; const a1 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 2) & 31]; const a2 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 3) & 31]; const a3 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 4) & 31]; const a4 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 5) & 31]; const a5 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 6) & 31]; const a6 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 7) & 31]; const a7 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 8) & 31]; const a8 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 9) & 31]; const a9 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 10) & 31]; const a10 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 11) & 31]; const a11 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 12) & 31]; const a12 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 13) & 31]; const a13 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 14) & 31]; const a14 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        v = ringArr[(b + 15) & 31]; const a15 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
+        return String.fromCharCode(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
       }
   // ---- 图标 ----
       // Wi-Fi 信号图标：RSSI 越强，图形越饱满；极差时换成带 ! ? ✖ 的告警样式：圆点环偏左，右侧挂一个符号
@@ -653,7 +669,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       // 有线口图标：按协商速率档位选择，档位 4 是带金色引脚的高速口
       const gPSvg = s => {
         if (s === 4) return `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
-        if (s > 0 && s < 4) { const c = ['', '#E7B05C', '#5394CC', '#4CAF50'][s]; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`; }
+        if (s > 0 && s < 4) { const c = RS_COL[s]; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`; }
         if (s === 5 || s === 6) { const c = s === 5 ? '#5394CC' : '#9C27B0'; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="24" width="80" height="52" rx="4" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4"/><path d="M18 32H38V38H62V32H82V68H65V62H35V68H18Z" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M27 43H73M27 50H73M27 57H73" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/></svg>`; }
         return `<img src="https://greasyfork.s3.us-east-2.amazonaws.com/pdcy1uwpyn2g8l1vw4mgtlj0cww4" width="45" height="45">`;
       };
@@ -986,7 +1002,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         S.oDC = Object.create(null);
         if (!iPO) {
           for (const n of document.getElementsByClassName('config-item')) {
-            const mM = n.getElementsByClassName('dev-number')[0]?.textContent.match(/([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/);
+            const mM = n.getElementsByClassName('dev-number')[0]?.textContent.match(MAC_RX);
             if (mM) S.oDC[mM[0].toLowerCase().replaceAll('-', ':')] = n;
           }
         } else {
@@ -1193,14 +1209,14 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
   async function bVD(ol) {
     try {
       const h2 = [], h52 = [], h58 = [], hW = [];
-      (S.pLC === lCxt ? S.pL : parseXml(lCxt, "OBJ_CLIENTS_ID")).forEach(d => { // rSD 已解析过同一份文本就直接用
+      (S.pLC === lCxt ? S.pL : parseXml(lCxt, "OBJ_CLIENTS_ID", RX_CLI)).forEach(d => { // rSD 已解析过同一份文本就直接用
         if (!d.MACAddress) return;
         // 单台设备的卡片骨架（三列：头像+名称 / IP+MAC / 实时网速）；具体数字由 rUI 填充
         const m = nM(d.MACAddress),
           ifc = d.Interface || '',
           htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.AliasName || d.HostName || d.DisplayedPictureName || '未知设备')}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${fOT(+(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0))}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.IPAddress || '')}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
-        if (['wl0', 'wlan0', 'wlan1', 'wl1'].includes(ifc)) h2.push(htm); // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
-        else if (['wlan5', 'wl4', 'wlan4', 'wl3', 'wlan3'].includes(ifc)) h52.push(htm);
+        if (IF_24.includes(ifc)) h2.push(htm); // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
+        else if (IF_5.includes(ifc)) h52.push(htm);
         else if (ifc === 'wl2' || ifc === 'wlan2' || ifc === 'wl5' || (/w/i.test(ifc) && !/wan/i.test(ifc))) h58.push(htm);
         else hW.push(htm);
       });
