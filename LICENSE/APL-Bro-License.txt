@@ -266,7 +266,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		No party may bring a legal action under this License more than Three (3) years after the cause of the action arose; provided, however, that to the extent any applicable mandatory provision of 
 		the laws of the People's Republic of China provides otherwise, such mandatory provision shall govern. Each party waives its rights (if any) to a jury trial in any litigation arising under this
 		License. Note that if the Governing Jurisdiction is not assigned in Part 3 of Exhibit A, then the Governing Jurisdiction shall be the P.R. China, with venue in the courts of Wuhan City.
-    9.2. The courts of the Governing Jurisdiction shall have jurisdiction, exclusive jurisdiction, to entertain and determine all disputes and claims, whether for specific performance, 
+    9.2. The courts of the Governing Jurisdiction shall have exclusive jurisdiction to entertain and determine all disputes and claims, whether for specific performance, 
 		injunction, damages or otherwise, both at law and in equity, arising out of or in any way relating to this License, including without limitation, the legality, validity, existence 
 		and enforceability of this License. Each party to this License hereby irrevocably attorns to and accepts the jurisdiction of the courts of the Governing Jurisdiction for such purposes.
     9.3. Except as expressly set forth elsewhere herein, in the event of any action or proceeding brought by any party against another under this License the prevailing party shall be entitled 
@@ -305,16 +305,11 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		Should you fail to understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the
 		official original link or download the software exclusively for personal, local use in its strictly unmodified original form; any and all other operations or distributions are strictly prohibited.
 
-		EXPRESS RESERVATION OF RIGHTS AND OBLIGATIONS: This guide is provided solely for instructional compliance purposes. It does NOT, under any circumstances, operate as an implicit
-		or explicit grant of any additional rights or licenses beyond the primary agreement. Furthermore, it does NOT waive, substitute, or dilute any of your strict obligations
-		under the primary licenses and the BroTech Prominent Attribution Terms and 3.11. Adherence to this guide is merely a compliant implementation method for integration scenarios,
-		and shall by no means exempt you from the absolute and simultaneous satisfaction of all conditions precedent set forth above.
-
 		(c) Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete
 		work. In all cases, at least one page of the resulting work must contain the attribution. Attribution must not be hidden away solely in deep or secondary menus that users
 		rarely visit. It must be placed near the relevant interface, framework, module, or area that primarily uses my code.
 		
-		(d)【EGIN GUIDELINE】 - Instructional Compliance Only — Attribution Obligations Can Only Grow -
+		(d)【BEGIN GUIDELINE】 - Instructional Compliance Only — Attribution Obligations Can Only Grow -
 		The integration guidance within this Section 10.2(d) is provided solely for instructional compliance purposes. It grants no additional rights or licenses beyond the primary
 		terms; the primary terms of this License (including Sections 3.10, 3.11, and 10.2(a)–(c)) govern, the attribution obligations here can only grow, and where they differ,
 		the interpretation more protective of the attribution shall prevail.
@@ -403,8 +398,6 @@ EXHIBIT A (to the Adaptive Public License of Bro-Tech)
 			For purposes of this definition, "control" shall mean the power to direct or cause the direction of, the management and policies of such Person whether through the 
 			ownership of voting interests, by contract, or otherwise.
     The default definition of "THIRD PARTY" is the definition set forth in paragraph A, if NONE OR MORE THAN ONE of paragraphs A, B, C, D or E in this Part 4 are selected by the Initial Contributor.
-
-	The default definition of "THIRD PARTY" is the definition set forth in paragraph A, if NONE OR MORE THAN ONE of paragraphs A, B, C, D or E in this Part 4 are selected by the Initial Contributor.
 
     For the avoidance of doubt, any "Third Party" exception under this Part 4 and any internal-use provision under Section 3.5 apply solely to the obligation to publicly release Source Code for Internal Use Modifications;
 	under no circumstances do they exempt any internal use, internal modification, or intra-group deployment from strict and full compliance with the Attribution Requirements (including Sections 3.10, 3.11, and 10.2).

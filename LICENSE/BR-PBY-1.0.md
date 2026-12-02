@@ -54,6 +54,8 @@ Should you fail to understand what constitutes "prominent attribution," you MUST
 
 Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete work. In all cases, *at least one page of the resulting work must contain the attribution*. Attribution must not be hidden away solely in deep or secondary menus that users rarely visit. **It must be placed near the relevant interface, framework, module, or area that primarily uses my code.**
 
+**Where my code is used in more than one major place,** the attribution shall be *retained or added in each of them, with **no** upper limit.*
+
 #### Integration Guidance
 *EXPRESS RESERVATION OF RIGHTS AND OBLIGATIONS*: This Integration Guidance subsection is provided solely for instructional compliance purposes. It grants no additional rights or licenses beyond the primary agreement, nor does it waive, substitute, or dilute any of your strict obligations under the primary licenses and the [*BroTech Prominent Attribution Terms*](../LICENSE.markdown#brotech-prominent-attribution-terms); the primary license terms govern, the attribution obligations here can only grow, and where they differ, the interpretation more protective of the attribution shall prevail.
 
@@ -66,8 +68,6 @@ When developing based on this program, the Absolute depth level of the attributi
 For instance, when an end-user navigates into a module or feature primarily powered by this software, the text "哥哥科技" MUST be displayed prominently and without alteration in the exact original position designed by the Author on the UI of that specific directory/module. Any attempt to fold, collapse, or relocate the attribution into secondary or hidden menus is strictly forbidden.
 
 A more practical quick-read guide is available in [CopyRight.md](CopyRight.md#the-simplified-summary-for-quick-read).
-
-Where my code is used in more than one major place, the attribution shall be retained or added in each of them, with no upper limit.
 
 ## Copyright License
 The licensor grants you a copyright license for the
