@@ -12,7 +12,7 @@
 // @name            中兴路由器增强 ZTE-Stat_Max
 // @name:en         ZTE-Stat_Max
 // @namespace       ucxn
-// @version         6.2.4
+// @version         6.2.5
 // @website         https://github.com/ucxn/ZTE-Stat_Max
 // @supportURL      https://b23.tv/BV1PtR7B8ECC
 // @description     一款针对中兴官方计数器和UI不区分上下行、流量数据不可靠、网页隐藏API等问题而诞生的测控“引擎”，一个庞大的循环流程说明图；融合了哥哥的大量思想和算法，探索属于家庭网关的真相。
@@ -328,9 +328,8 @@ const WAN_COMPAT = [
   }
 
   const UNESC_MAP = { '&#32;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' }; // &#39; 来自 escapeHTML 拼的 Mesh 假 XML
-  const RS_COL = ['', '#E7B05C', '#5394CC', '#4CAF50'], IF_24 = ['wl0', 'wlan0', 'wlan1', 'wl1'], IF_5 = ['wlan5', 'wl4', 'wlan4', 'wl3', 'wlan3'], MAC_RX = /([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/;
-  const RX_PARA = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g, RX_CLI = /<ParaName>(MACAddress|UpRate|DownRate|UpThroughput|DownThroughput|Interface|IPAddress|HostName|AliasName|DisplayedPictureName|OnlineDuration|OnlineTime|LeaseTime)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g, RX_UNESC = /&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g; // RX_CLI：客户端列表只放行用到的 13 个字段，其余字段在正则引擎里原地跳过，不回 JS
-  function parseXml(xmlStr, tag, rx = RX_PARA) {
+  const RX_CLI = /<ParaName>(MACAddress|UpRate|DownRate|UpThroughput|DownThroughput|Interface|IPAddress|HostName|AliasName|DisplayedPictureName|OnlineDuration|OnlineTime|LeaseTime)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g; // 客户端列表只放行用到的 13 个字段，其余字段在正则引擎里原地跳过，不回 JS
+  function parseXml(xmlStr, tag, rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g) {
     if (!xmlStr) return [];
     const list = [], a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
     if (a < 0 || b < 0) return list;
@@ -339,7 +338,7 @@ const WAN_COMPAT = [
     rx.lastIndex = 0;
     while ((m = rx.exec(body)) !== null) {
       if (m[1] !== undefined) {
-        o[m[1]] = amp && m[2].includes('&') ? m[2].replace(RX_UNESC, k => UNESC_MAP[k]) : m[2];
+        o[m[1]] = amp && m[2].includes('&') ? m[2].replace(/&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, k => UNESC_MAP[k]) : m[2];
         has = 1;
       } else if (has) {
         list.push(o); o = Object.create(null); has = 0;
@@ -356,7 +355,7 @@ const WAN_COMPAT = [
         float:none!important;display:flex!important;flex-direction:row;}.config-item .dev-intro{flex:1;display:flex!important;flex-direction:column;justify-content:flex-start;min-height:100px;padding-bottom:0!important;margin-bottom:0!important;}.config-item .info{width:27%!important;float:none!important;display:flex!important;flex-direction:column;justify-content:flex-start;padding:0 10px!important;border-right:1px solid #eee;}.config-item .speed{width:40%!important;float:none!important;display:flex!important;flex-direction:column;justify-content:center;padding:0 10px!important;}.geek-row{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:20px;}
     .geek-label{width:110px;color:#333;font-weight:bold;}.geek-val-box{flex:1;display:flex;gap:15px;margin-left:10px;}.geek-fixed-width{display:inline-block;width:120px;}.geek-right-box{text-align:right;min-width:220px;font-weight:bold;}.c-up{color:#ff4c00;}.c-down{color:#0059fa;}.gege-up-box,.gege-down-box{margin-top:auto!important;margin-bottom:0!important;width:95%;}.gege-ratio-box{margin-top:10px;width:95%;margin-bottom:5px;}.t-row{font-size:12px;font-weight:bold;margin-bottom:2px;display:flex;justify-content:space-between;font-family:Consolas;}.zte-thin-bar{width:100%;height:3px;background:rgba(0,0,0,0.05);border-radius:1.5px;overflow:hidden;}.zte-thin-bar-inner{height:100%;transition:width 0.5s ease-out;}.zte-thin-bar-inner.up{background:#ff4c00;}.zte-thin-bar-inner.down{background:#0059fa;}.gege-ratio-top{display:flex;justify-content:space-between;font-size:12px;font-weight:bold;margin-bottom:2px;}.gege-ratio-bar{width:100%;height:4px;background:#0059fa;border-radius:2px;overflow:hidden;}.gege-ratio-bar-inner{height:100%;background:#ff4c00;transition:width 0.5s ease-out;}.zte-enhance-speed{display:flex;flex-direction:column;gap:6px;width:100%;font-family:Consolas;}
     .zte-bar-wrap{position:relative;width:100%;border-radius:4px;border:1px solid;font-size:13px;font-weight:bold;overflow:hidden;padding:3px 8px;display:flex;justify-content:space-between;align-items:center;z-index:1;box-sizing:border-box;}.zte-bar-wrap span{font-size:inherit;font-weight:inherit;}.zte-bar-up{color:#ff4c00;border-color:rgba(255,76,0,0.3);}.zte-bar-down{color:#0059fa;border-color:rgba(0,89,250,0.3);}.zte-bar-up::before{content:'';position:absolute;left:0;top:0;bottom:0;z-index:-1;background:rgba(255,76,0,0.12);width:var(--p-up,0%);transition:width 0.5s;}.zte-bar-down::before{content:'';position:absolute;left:0;top:0;bottom:0;z-index:-1;background:rgba(0,89,250,0.12);width:var(--p-down,0%);transition:width 0.5s;}#config-list.gege-list-container{contain:content!important;background-color:#ffffff!important;border-radius:8px!important;border:1px solid #e0e0e0!important;padding:20px 30px!important;box-shadow:0 2px 10px rgba(0,0,0,0.02)!important;margin-top:10px!important;}.gege-section{margin-bottom:10px;}
-    .gege-section:last-child{margin-bottom:0;}.gege-list-container .config-title{font-size:16px!important;font-weight:bold!important;color:#333!important;margin:15px 0 10px 0!important;padding-bottom:5px!important;}.gege-list-container .gege-section:first-child .config-title{margin-top:0!important;}.gege-empty-state{color:#999!important;font-size:14px!important;padding:0 0 15px 5px!important;border-bottom:1px solid #f0f0f0!important;margin-bottom:5px!important;}.gege-list-item{background-color:transparent!important;border-bottom:1px solid #f0f0f0!important;padding:15px 10px!important;margin-bottom:0!important;border-radius:0!important;}
+    .gege-section:last-child{margin-bottom:0;}.gege-list-container .config-title{font-size:16px!important;font-weight:bold!important;color:#333!important;margin:15px 0 10px 0!important;padding-bottom:5px!important;}.gege-list-container .gege-section:first-child .config-title{margin-top:0!important;}.gege-empty-state{color:#999!important;font-size:14px!important;padding:0 0 15px 5px!important;border-bottom:1px solid #f0f0f0!important;margin-bottom:5px!important;}.gege-list-item{content-visibility:auto;contain-intrinsic-size:auto 130px;background-color:transparent!important;border-bottom:1px solid #f0f0f0!important;padding:15px 10px!important;margin-bottom:0!important;border-radius:0!important;}
     .gege-list-item:last-child{border-bottom:none!important;}#zte-geek-board{contain:layout;background-color:transparent!important;border-left:4px solid #0059fa!important;border-radius:0!important;padding:5px 0 5px 15px!important;margin:10px 0 15px 0!important;box-shadow:none!important;border-bottom:1px solid #f0f0f0!important;font-size:14px;display:flex;flex-direction:column;gap:6px;padding-bottom:15px!important;}#gege-global-overlay #zte-geek-board.geek-frozen-pane{position:sticky!important;top:0px!important;z-index:100!important;background-color:#f3f4f5!important;margin-top:0!important;padding-top:15px!important;box-shadow:0 10px 15px -3px rgba(0,0,0,0.05)!important;border-radius:0 0 8px 8px!important;}.gege-pin{cursor:pointer;font-size:11px;filter:grayscale(100%);opacity:0.5;transition:transform 0.2s;margin-left:2px;}
     .gege-pin.active{filter:none;opacity:1;transform:scale(1.1);}#gege-global-overlay{position:fixed;top:0;right:0;bottom:0;background:#f3f4f5;z-index:9999;overflow-y:auto;padding-bottom:50px;left:0;transition:left 0.3s ease;}@media (min-width: 1025px) and (orientation: landscape){#gege-global-overlay{left:max(15%, 240px);}}@media (max-width: 768px){.geek-right-box:has(#gb-wan-zero-up),.geek-right-box:has(#gb-cur-up-vol){display:none!important}.gege-list-item{padding:12px 10px!important}.config-item-box{position:relative!important;flex-direction:column!important;padding-bottom:0!important}.config-item .info,.config-item .logo,.config-item .speed{width:100%!important;border:none!important;padding:0!important;position:static!important}.config-item .dev-intro{min-height:auto!important;justify-content:center!important;padding-right:108px!important}.config-item .logo{padding-bottom:4px!important;position:relative!important}.gege-rssi{position:absolute!important;left:25px;top:calc(50% - 29px);transform:translate(-50%,-100%);font-size:11px!important;line-height:1.2;z-index:1}.gege-online-time{white-space:nowrap}.gege-online-time::before{content:none!important}.t-row{white-space:nowrap}.config-item .info{flex-direction:column!important;margin:0 0 6px 0!important;gap:2px!important}.dev-ip{position:absolute!important;top:0!important;right:0!important;font-size:11px!important;background:#e0e8f5;color:#0059fa!important;padding:2px 6px!important;border-radius:4px;font-weight:bold;line-height:1.2;z-index:20;width:auto!important;display:flex!important;flex-direction:column;align-items:flex-end}.dev-number{width:auto!important;margin:0!important;font-size:11px!important}.gege-via{display:block!important;font-size:10px!important;line-height:1.3!important;max-width:92px;overflow:hidden;text-overflow:ellipsis}.gege-ratio-box{width:100%!important;margin-top:2px!important;margin-bottom:0!important}.gege-down-box{width:100%!important;margin-top:2px!important}#zte-geek-board{padding:8px!important;gap:0!important;font-size:11.5px!important}.geek-row{height:auto!important;flex-wrap:wrap!important;margin-bottom:4px!important;justify-content:flex-start!important;gap:2px 6px!important;line-height:1.3!important}.geek-label{width:auto!important;min-width:60px!important;font-size:11.5px!important;flex:0 0 auto!important}.geek-val-box{width:auto!important;flex:1 1 0%!important;display:flex!important;flex-wrap:wrap!important;margin-left:0!important;gap:2px 6px!important}.geek-fixed-width{width:auto!important}.geek-right-box{width:100%!important;flex:0 0 100%!important;text-align:left!important;font-size:11.5px!important;margin-top:2px!important;margin-left:0!important}.gege-list-container{padding:8px!important}.zte-enhance-speed{gap:4px!important}}#zte-geek-board{position:relative!important;overflow:visible!important;}#gege-speed-chart{position:absolute;z-index:25;box-sizing:border-box;cursor:move;user-select:none;touch-action:none;container-type:inline-size;left:max(520px,52%);top:2px;width:clamp(320px,30%,650px);height:112px;}@media (max-width:768px){#gege-speed-chart{left:10px;width:clamp(180px,calc(100% - 20px),320px);height:96px}}#gege-speed-chart canvas{display:block;width:100%;height:100%;}.gege-chart-head,.gege-chart-foot{position:absolute;left:clamp(28px,8%,36px);right:8px;display:flex;align-items:center;pointer-events:none;font:bold clamp(9px,2.1cqw,11px) system-ui,sans-serif;white-space:nowrap;overflow:hidden;}.gege-chart-head{top:2px;color:#111;gap:8px;}.gege-chart-head [data-gc="range"]{color:#666;font-weight:normal;overflow:hidden;text-overflow:ellipsis;margin-left:auto;}.gege-chart-foot{bottom:4px;justify-content:flex-start;gap:clamp(3px,1.1cqw,12px);}.gege-chart-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis;}.gc-up{color:#ff4c00;flex:0 1 auto;}.gc-down{color:#0b5;flex:0 1 auto;}.gc-extra{color:#666;text-align:right;margin-left:auto;flex:1 1 0;min-width:0;}#gege-speed-chart .gege-chart-resize{position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;border-right:3px solid #0059fa;border-bottom:3px solid #0059fa;cursor:nwse-resize;border-radius:2px;}.gege-via{order:1;color:#9b72cf;font-size:12px;font-weight:bold;white-space:nowrap;}.gege-online-time:not(:empty)::before{content:'在线：'}@media (max-width:768px){.geek-val-box>span:has(#gb-wan-up-bps),.geek-right-box:has(#gb-wan-up-bps),#gb-pwan-bps-container,.geek-right-box:has(#gb-wc-pu){display:none!important}.geek-val-box>span:has(#gb-wan-up-vol),.geek-val-box>span:has(#gb-ratio-display){flex-basis:100%;margin-left:0!important}.geek-label{min-width:88px!important}.config-item .dev-intro .gege-up-box{width:auto!important;margin-right:-108px!important}.gege-up-box .t-row>span{white-space:nowrap}}
     ` }));
@@ -629,26 +628,27 @@ const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]),
 // 数值键初值 -1、字符串键 undefined：保证第一帧的“有没有变”判断一定成立
 const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, logo: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rssiNode: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, viaNode: undefined, zBadge: undefined,
   kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kOn: -1, vIU: -1, vOU: -1, vID: -1, vOD: -1, qU: -1, qD: -1, zK: -1, kC: undefined, kCol: undefined, pt: undefined, spU: undefined, spD: undefined, sv: undefined, rv: undefined };
-      function getSpark(ringArr, headIdx, maxVal) { // 16 个局部变量直接喂 fromCharCode：免中间 Uint16Array 读写；v ≤ maxVal 故无需 Math.min，非零至少画一格用 || 1（1/2/3 是拦截、漫游、异常的哨兵值，按无流量画）
+      function getSpark(ringArr, headIdx, maxVal) { // 16 项展开直喂 fromCharCode：免中间 Uint16Array 与临时变量；v ≤ maxVal 故无需 Math.min，非零至少画一格用 || 1（1/2/3 是拦截、漫游、异常的哨兵值，按无流量画）
         const k = 7 / maxVal, b = headIdx - 15;
         let v;
-        v = ringArr[b & 31]; const a0 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 1) & 31]; const a1 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 2) & 31]; const a2 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 3) & 31]; const a3 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 4) & 31]; const a4 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 5) & 31]; const a5 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 6) & 31]; const a6 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 7) & 31]; const a7 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 8) & 31]; const a8 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 9) & 31]; const a9 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 10) & 31]; const a10 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 11) & 31]; const a11 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 12) & 31]; const a12 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 13) & 31]; const a13 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 14) & 31]; const a14 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        v = ringArr[(b + 15) & 31]; const a15 = SPRK_CC[v < 4 ? 0 : ((v * k) | 0) || 1];
-        return String.fromCharCode(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
+        return String.fromCharCode(
+          SPRK_CC[(v = ringArr[b & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 1) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 2) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 3) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 4) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 5) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 6) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 7) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 8) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 9) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 10) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 11) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 12) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 13) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 14) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 15) & 31]) < 4 ? 0 : ((v * k) | 0) || 1]
+        );
       }
   // ---- 图标 ----
       // Wi-Fi 信号图标：RSSI 越强，图形越饱满；极差时换成带 ! ? ✖ 的告警样式：圆点环偏左，右侧挂一个符号
@@ -669,7 +669,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
       // 有线口图标：按协商速率档位选择，档位 4 是带金色引脚的高速口
       const gPSvg = s => {
         if (s === 4) return `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
-        if (s > 0 && s < 4) { const c = RS_COL[s]; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`; }
+        if (s > 0 && s < 4) { const c = ['', '#E7B05C', '#5394CC', '#4CAF50'][s]; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`; }
         if (s === 5 || s === 6) { const c = s === 5 ? '#5394CC' : '#9C27B0'; return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="24" width="80" height="52" rx="4" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4"/><path d="M18 32H38V38H62V32H82V68H65V62H35V68H18Z" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M27 43H73M27 50H73M27 57H73" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/></svg>`; }
         return `<img src="https://greasyfork.s3.us-east-2.amazonaws.com/pdcy1uwpyn2g8l1vw4mgtlj0cww4" width="45" height="45">`;
       };
@@ -1002,7 +1002,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         S.oDC = Object.create(null);
         if (!iPO) {
           for (const n of document.getElementsByClassName('config-item')) {
-            const mM = n.getElementsByClassName('dev-number')[0]?.textContent.match(MAC_RX);
+            const mM = n.getElementsByClassName('dev-number')[0]?.textContent.match(/([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/);
             if (mM) S.oDC[mM[0].toLowerCase().replaceAll('-', ':')] = n;
           }
         } else {
@@ -1215,8 +1215,8 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
         const m = nM(d.MACAddress),
           ifc = d.Interface || '',
           htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.AliasName || d.HostName || d.DisplayedPictureName || '未知设备')}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${fOT(+(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0))}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.IPAddress || '')}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
-        if (IF_24.includes(ifc)) h2.push(htm); // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
-        else if (IF_5.includes(ifc)) h52.push(htm);
+        if (['wl0', 'wlan0', 'wlan1', 'wl1'].includes(ifc)) h2.push(htm); // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
+        else if (['wlan5', 'wl4', 'wlan4', 'wl3', 'wlan3'].includes(ifc)) h52.push(htm);
         else if (ifc === 'wl2' || ifc === 'wlan2' || ifc === 'wl5' || (/w/i.test(ifc) && !/wan/i.test(ifc))) h58.push(htm);
         else hW.push(htm);
       });
