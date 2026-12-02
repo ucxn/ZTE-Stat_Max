@@ -408,15 +408,15 @@ const WAN_COMPAT = [
         S.pL = parseXml(lCxt, "OBJ_CLIENTS_ID", RX_CLI); S.pLC = lCxt;
         for (const d of S.pL) if (d.MACAddress) { d.m = nM(d.MACAddress); d.u = s2b(d.UpRate); d.dn = s2b(d.DownRate); d.uT = (+d.UpThroughput || 0) * 8000; d.dT = (+d.DownThroughput || 0) * 8000; d.on = +(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0); d.nm = d.AliasName || d.HostName || d.DisplayedPictureName || ""; } // 官方累计流量 KB → bit
       }
-      const rm = window.gegeRenderedMacs; let iD = !!window.gegeForceUIRedraw;
+      let iD = !!window.gegeForceUIRedraw;
       for (const d of S.pL) if (d.m) {
         const entry = { m: d.m, upRate: d.u, dnRate: d.dn, iface: d.Interface || "", offUp: d.uT, offDn: d.dT, onSec: d.on, name: d.nm, ip: d.IPAddress || "", s: null }; // s 稍后指向 S.cls[m]
-        if (!cI[d.m]) { if (!iD && !rm.has(d.m)) iD = !0; cArr.push(entry); }
+        if (!cI[d.m]) { if (!iD && !window.gegeRenderedMacs.has(d.m)) iD = !0; cArr.push(entry); }
         cI[d.m] = entry;
         cSU += d.u; cSD += d.dn;
       }
       // ---- 4. 判断设备列表是否需要重绘 ----
-      if (!iD && cArr.length !== rm.size) iD = !0;
+      if (!iD && cArr.length !== window.gegeRenderedMacs.size) iD = !0;
       const ol = S.ol || (S.ol = document.getElementById('gege-global-overlay'));
       if (iD) {
         for (let m in S.cls) if (!cI[m]) { // 已经下线的设备：把最后一段速率按半个周期补进积分，然后速率清零
@@ -621,7 +621,7 @@ const calcStageRatio = (W, L_int, L_hp) => {
 
   // ---[7]------------------------ 可视化部件：火花线 / 图标 / 信号 / 总速率曲线 ------------------------
   // 火花线：取 32 点环形缓冲里最近 16 个采样（从旧到新），按 maxValue 缩放到 ▂~█ 八档
-const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), SP_EMPTY = '                ';
+const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]);
 // 设备卡片的节点与数值缓存（it._gege）的模板：每张卡片都从它复制，所有卡片共用一个隐藏类。
 // uRSSI、uPHY、rUI 各自往里写的顺序不同，按需追加的话每张卡片形状不一，rUI 逐卡读缓存会退化成超多态。
 // 数值键初值 -1、字符串键 undefined：保证第一帧的“有没有变”判断一定成立
@@ -764,21 +764,20 @@ let _io = null;
         const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
-        const li = (S.总图点数 - 1) & 8191;
         // 文字：采样信息、峰谷值、最新值、均值
         tN(box._gcMeta).nodeValue = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
         if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
           box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
           tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
         }
-        tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[li]) : fBy(0)}`; // 每次采样几乎都变，直接写
-        tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[li]) : fBy(0)}`;
+        tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`; // 每次采样几乎都变，直接写
+        tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
         if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return; // 满点后按像素桶降频重绘折线，文字照常每帧更新
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
         // 绘图区边距，以及可见数据的范围；顺便统计纵轴上限与平均值
-        const gh = H - 45, st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
+        const st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
         if (n > bins) {
           if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
           const sp = n / bins + 1e-9;
@@ -805,13 +804,13 @@ let _io = null;
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
         x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
         x.beginPath();
-        for (let i = 5; i--; ) { const y = 20 + gh * i / 4; x.moveTo(34,y); x.lineTo(W-8,y); }
+        for (let i = 5; i--; ) { const y = 20 + (H - 45) * i * .25; x.moveTo(34,y); x.lineTo(W-8,y); }
         for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
         x.stroke();
         x.setLineDash([]);
         tN(box._gcExtra).nodeValue = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
         if (!n) return;
-        const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = gh / ym, yb = H - 25;
+        const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = (H - 45) / ym, yb = H - 25;
         x.lineWidth = 2.4;
         // 画一条曲线。点数多于横向像素时按“桶”抽样：每个桶只保留最小值和最大值，按时间先后连接，既不丢尖峰也不糊成一团
         if (n > bins) {
@@ -1112,8 +1111,7 @@ let _io = null;
       if (!it) continue;
       const cache = it._gege ??= { ...GC };
       if (!cache.vis) continue; // 屏幕外卡片跳过 DOM 写入；滚进视口±200px 时由 IntersectionObserver 触发补刷
-      const tm = cache.timeNode ??= it.querySelector('.gege-online-time');
-      if (tm && cS.onS > 0 && cache.kOn !== cS.onS) { cache.kOn = cS.onS; tN(tm).nodeValue = fOT(cS.onS); }
+      if (cS.onS > 0 && cache.kOn !== cS.onS && (cache.timeNode ??= it.querySelector('.gege-online-time'))) { cache.kOn = cS.onS; tN(cache.timeNode).nodeValue = fOT(cS.onS); }
       const dI = cache.devIntro ??= it.querySelector('.dev-intro');
       if (dI) { // 左栏：上行流量（官方值 | 积分值）与占比条
         let bx = cache.upBox ??= dI.querySelector('.gege-up-box');
@@ -1200,7 +1198,7 @@ let _io = null;
             bD = cache.bD ??= enh.querySelector('.zte-bar-down');
         let mxU = 0, mxD = 0; // 火花线纵轴上限 = 下限与 32 点历史最大值中的较大者
         for (let i = 32; i--; ) { if (cS.hU[i] > mxU) mxU = cS.hU[i]; if (cS.hD[i] > mxD) mxD = cS.hD[i]; }
-        const spU = mxU < 4 ? SP_EMPTY : getSpark(cS.hU, cS.hIdx, mxU > clU0 ? mxU : clU0), spD = mxD < 4 ? SP_EMPTY : getSpark(cS.hD, cS.hIdx, mxD > clD0 ? mxD : clD0);
+        const spU = mxU < 4 ? '                ' : getSpark(cS.hU, cS.hIdx, mxU > clU0 ? mxU : clU0), spD = mxD < 4 ? '                ' : getSpark(cS.hD, cS.hIdx, mxD > clD0 ? mxD : clD0);
         if (cache.spU !== spU) { cache.spU = spU; (cache.bUSpk ??= tN(bU.querySelector('.v-spark'))).nodeValue = spU; }
         if (cache.spD !== spD) { cache.spD = spD; (cache.bDSpk ??= tN(bD.querySelector('.v-spark'))).nodeValue = spD; }
         const kPU = (pu * 10 + .5) | 0, kPD = (pd * 10 + .5) | 0;
