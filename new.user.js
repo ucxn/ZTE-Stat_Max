@@ -765,17 +765,19 @@ let _io = null;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
         const li = (S.总图点数 - 1) & 8191;
+        // 文字：采样信息、峰谷值、最新值、均值
         tN(box._gcMeta).nodeValue = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
         if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
           box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
           tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
         }
-        tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[li]) : fBy(0)}`;
+        tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[li]) : fBy(0)}`; // 每次采样几乎都变，直接写
         tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[li]) : fBy(0)}`;
         if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return; // 满点后按像素桶降频重绘折线，文字照常每帧更新
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
+        // 绘图区边距，以及可见数据的范围；顺便统计纵轴上限与平均值
         const gh = H - 45, st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
         if (n > bins) {
           if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
@@ -811,6 +813,7 @@ let _io = null;
         if (!n) return;
         const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = gh / ym, yb = H - 25;
         x.lineWidth = 2.4;
+        // 画一条曲线。点数多于横向像素时按“桶”抽样：每个桶只保留最小值和最大值，按时间先后连接，既不丢尖峰也不糊成一团
         if (n > bins) {
           for (let line = 0; line < 2; line++) {
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
@@ -857,7 +860,7 @@ let _io = null;
         if (cC) { curHpU += su; curHpD += sd; tOD += cC.offDn || 0; }
         abU += s.lU; abD += s.lD;
       }
-      s.hU[s.hIdx = (s.hIdx + 1) & 31] = cC ? cC.upRate : 0; s.hD[s.hIdx] = cC ? cC.dnRate : 0;
+      s.hU[s.hIdx = (s.hIdx + 1) & 31] = cC ? cC.upRate : 0; s.hD[s.hIdx] = cC ? cC.dnRate : 0; // 火花线的 32 点环形缓冲：写入本帧速率（下线设备记 0）
       if (dv) dv[k] = {
         up: s.qU, down: s.qD,
         integral_up: s.intUp || 0,
@@ -1047,6 +1050,7 @@ let _io = null;
             const mC = bn[12] !== 2;
             if (mC || bn[13] !== wU || bn[15] !== S.w2U) { tN(g['gb-wan-up-bytes']).nodeValue = `🔼 ${fBy(wU + S.w2U)}`; if (mC || bn[13] !== wU) { bn[13] = wU; tN(g['gb-wan-up-bps']).nodeValue = `🔼 ${fB(wU)}`; } }
             if (mC || bn[14] !== wD || bn[16] !== S.w2D) { tN(g['gb-wan-down-bytes']).nodeValue = `🔽 ${fBy(wD + S.w2D)}`; if (mC || bn[14] !== wD) { bn[14] = wD; tN(g['gb-wan-down-bps']).nodeValue = `🔽 ${fB(wD)}`; } }
+            // 副 WAN / 物理口的实时速率、累计流量
             if (g['gb-pwan-bps-container']) {
                 if (bn[25] !== 1) g['gb-pwan-bps-container'].style.display = 'inline';
                 if (mC || bn[15] !== S.w2U) { bn[15] = S.w2U; tN(g['gb-pwan-bps-up']).nodeValue = '🔼 ' + fB(S.w2U); }
@@ -1136,6 +1140,7 @@ let _io = null;
             ipNode.appendChild(zBadge);
             cache.zBadge = zBadge;
           }
+          // 零估算累计不足 6 次时不显示，避免偶发的起跳干扰观感
           const zK = (cS.zUC || 0) + (cS.zDC || 0); if (cache.zK !== (zK < 6 ? 0 : zK)) { cache.zK = zK < 6 ? 0 : zK; tN(zBadge).nodeValue = zK < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC || 0},${cS.zDC || 0}`; }
         }
         let rB = cache.rBox ??= inf.querySelector('.gege-ratio-box');
@@ -1154,13 +1159,13 @@ let _io = null;
           if (cache.qD !== cS.qD) { cache.qD = cS.qD; (cache.rBoxDn ??= tN(rB.querySelector('.v-interval .c-down'))).nodeValue = fSV(cS.qD); }
           const bR = (cS.qU + cS.qD) > 0 ? (cS.qU * 100 / (cS.qU + cS.qD)) : 0, kB = (bR * 10 + .5) | 0;
           let tC, tCol;
-          if (CONFIG.calcMode === 1) {
+          if (CONFIG.calcMode === 1) { // 倍数模式：上行/下行；上传远大于下载时标红并加 ⚠️，下载远大于上传时显示“下行是上行的 N 倍”
             let rt = cS.qD > 0 ? (cS.qU / cS.qD) : (cS.qU > 0 ? Infinity : 0);
             if (rt > CONFIG.ratioExtremeUp) { tCol = '#ff4c00'; tC = rt === Infinity ? '∞⚠️' : `${((rt = (rt * 100 + .5) | 0) / 100) | 0}${P2[rt % 100]}⚠️`; }
             else if (rt > CONFIG.ratioWarnUp) { tCol = '#ff4c00'; tC = `${((rt = (rt * 1000 + .5) | 0) / 10) | 0}.${rt % 10}%`; }
             else if (rt > CONFIG.ratioExtremeDown) { tCol = '#0059fa'; tC = `${((rt = (rt * 1000 + .5) | 0) / 10) | 0}.${rt % 10}%`; }
             else { tCol = '#0059fa'; tC = (rt = cS.qU > 0 ? (cS.qD / cS.qU) : (cS.qD > 0 ? Infinity : 0)) === Infinity ? '∞x' : `${((rt = (rt * 10 + .5) | 0) / 10) | 0}.${rt % 10}x`; }
-          } else {
+          } else { // 占比模式：上行占总和的百分比，超过阈值标红
             tCol = bR > CONFIG.ratioThreshold ? '#ff4c00' : '#0059fa';
             tC = `${(kB / 10) | 0}.${kB % 10}%`;
           }
@@ -1193,7 +1198,7 @@ let _io = null;
             pd = cC.dnRate * inv_sD,
             bU = cache.bU ??= enh.querySelector('.zte-bar-up'),
             bD = cache.bD ??= enh.querySelector('.zte-bar-down');
-        let mxU = 0, mxD = 0;
+        let mxU = 0, mxD = 0; // 火花线纵轴上限 = 下限与 32 点历史最大值中的较大者
         for (let i = 32; i--; ) { if (cS.hU[i] > mxU) mxU = cS.hU[i]; if (cS.hD[i] > mxD) mxD = cS.hD[i]; }
         const spU = mxU < 4 ? SP_EMPTY : getSpark(cS.hU, cS.hIdx, mxU > clU0 ? mxU : clU0), spD = mxD < 4 ? SP_EMPTY : getSpark(cS.hD, cS.hIdx, mxD > clD0 ? mxD : clD0);
         if (cache.spU !== spU) { cache.spU = spU; (cache.bUSpk ??= tN(bU.querySelector('.v-spark'))).nodeValue = spU; }
