@@ -12,7 +12,7 @@
 // @name            中兴路由器增强 ZTE-Stat_Max
 // @name:en         ZTE-Stat_Max
 // @namespace       ucxn
-// @version         6.2.4
+// @version         6.2.5
 // @website         https://github.com/ucxn/ZTE-Stat_Max
 // @supportURL      https://b23.tv/BV1PtR7B8ECC
 // @description     一款针对中兴官方计数器和UI不区分上下行、流量数据不可靠、网页隐藏API等问题而诞生的测控“引擎”，一个庞大的循环流程说明图；融合了哥哥的大量思想和算法，探索属于家庭网关的真相。
@@ -328,15 +328,17 @@ const WAN_COMPAT = [
   }
 
   const UNESC_MAP = { '&#32;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' }; // &#39; 来自 escapeHTML 拼的 Mesh 假 XML
-  function parseXml(xmlStr, tag) {
+  const RX_CLI = /<ParaName>(MACAddress|UpRate|DownRate|UpThroughput|DownThroughput|Interface|IPAddress|HostName|AliasName|DisplayedPictureName|OnlineDuration|OnlineTime|LeaseTime)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g; // 客户端列表只放行用到的 13 个字段，其余字段在正则引擎里原地跳过，不回 JS
+  function parseXml(xmlStr, tag, rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g) {
     if (!xmlStr) return [];
     const list = [], a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
     if (a < 0 || b < 0) return list;
-    const body = xmlStr.slice(a + tag.length + 2, b), rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
+    const body = xmlStr.slice(a + tag.length + 2, b), amp = body.includes('&');
     let o = Object.create(null), has = 0, m;
+    rx.lastIndex = 0;
     while ((m = rx.exec(body)) !== null) {
       if (m[1] !== undefined) {
-        o[m[1]] = m[2].includes('&') ? m[2].replace(/&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, k => UNESC_MAP[k]) : m[2];
+        o[m[1]] = amp && m[2].includes('&') ? m[2].replace(/&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, k => UNESC_MAP[k]) : m[2];
         has = 1;
       } else if (has) {
         list.push(o); o = Object.create(null); has = 0;
@@ -353,7 +355,7 @@ const WAN_COMPAT = [
         float:none!important;display:flex!important;flex-direction:row;}.config-item .dev-intro{flex:1;display:flex!important;flex-direction:column;justify-content:flex-start;min-height:100px;padding-bottom:0!important;margin-bottom:0!important;}.config-item .info{width:27%!important;float:none!important;display:flex!important;flex-direction:column;justify-content:flex-start;padding:0 10px!important;border-right:1px solid #eee;}.config-item .speed{width:40%!important;float:none!important;display:flex!important;flex-direction:column;justify-content:center;padding:0 10px!important;}.geek-row{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:20px;}
     .geek-label{width:110px;color:#333;font-weight:bold;}.geek-val-box{flex:1;display:flex;gap:15px;margin-left:10px;}.geek-fixed-width{display:inline-block;width:120px;}.geek-right-box{text-align:right;min-width:220px;font-weight:bold;}.c-up{color:#ff4c00;}.c-down{color:#0059fa;}.gege-up-box,.gege-down-box{margin-top:auto!important;margin-bottom:0!important;width:95%;}.gege-ratio-box{margin-top:10px;width:95%;margin-bottom:5px;}.t-row{font-size:12px;font-weight:bold;margin-bottom:2px;display:flex;justify-content:space-between;font-family:Consolas;}.zte-thin-bar{width:100%;height:3px;background:rgba(0,0,0,0.05);border-radius:1.5px;overflow:hidden;}.zte-thin-bar-inner{height:100%;transition:width 0.5s ease-out;}.zte-thin-bar-inner.up{background:#ff4c00;}.zte-thin-bar-inner.down{background:#0059fa;}.gege-ratio-top{display:flex;justify-content:space-between;font-size:12px;font-weight:bold;margin-bottom:2px;}.gege-ratio-bar{width:100%;height:4px;background:#0059fa;border-radius:2px;overflow:hidden;}.gege-ratio-bar-inner{height:100%;background:#ff4c00;transition:width 0.5s ease-out;}.zte-enhance-speed{display:flex;flex-direction:column;gap:6px;width:100%;font-family:Consolas;}
     .zte-bar-wrap{position:relative;width:100%;border-radius:4px;border:1px solid;font-size:13px;font-weight:bold;overflow:hidden;padding:3px 8px;display:flex;justify-content:space-between;align-items:center;z-index:1;box-sizing:border-box;}.zte-bar-wrap span{font-size:inherit;font-weight:inherit;}.zte-bar-up{color:#ff4c00;border-color:rgba(255,76,0,0.3);}.zte-bar-down{color:#0059fa;border-color:rgba(0,89,250,0.3);}.zte-bar-up::before{content:'';position:absolute;left:0;top:0;bottom:0;z-index:-1;background:rgba(255,76,0,0.12);width:var(--p-up,0%);transition:width 0.5s;}.zte-bar-down::before{content:'';position:absolute;left:0;top:0;bottom:0;z-index:-1;background:rgba(0,89,250,0.12);width:var(--p-down,0%);transition:width 0.5s;}#config-list.gege-list-container{contain:content!important;background-color:#ffffff!important;border-radius:8px!important;border:1px solid #e0e0e0!important;padding:20px 30px!important;box-shadow:0 2px 10px rgba(0,0,0,0.02)!important;margin-top:10px!important;}.gege-section{margin-bottom:10px;}
-    .gege-section:last-child{margin-bottom:0;}.gege-list-container .config-title{font-size:16px!important;font-weight:bold!important;color:#333!important;margin:15px 0 10px 0!important;padding-bottom:5px!important;}.gege-list-container .gege-section:first-child .config-title{margin-top:0!important;}.gege-empty-state{color:#999!important;font-size:14px!important;padding:0 0 15px 5px!important;border-bottom:1px solid #f0f0f0!important;margin-bottom:5px!important;}.gege-list-item{background-color:transparent!important;border-bottom:1px solid #f0f0f0!important;padding:15px 10px!important;margin-bottom:0!important;border-radius:0!important;}
+    .gege-section:last-child{margin-bottom:0;}.gege-list-container .config-title{font-size:16px!important;font-weight:bold!important;color:#333!important;margin:15px 0 10px 0!important;padding-bottom:5px!important;}.gege-list-container .gege-section:first-child .config-title{margin-top:0!important;}.gege-empty-state{color:#999!important;font-size:14px!important;padding:0 0 15px 5px!important;border-bottom:1px solid #f0f0f0!important;margin-bottom:5px!important;}.gege-list-item{content-visibility:auto;contain-intrinsic-size:auto 130px;background-color:transparent!important;border-bottom:1px solid #f0f0f0!important;padding:15px 10px!important;margin-bottom:0!important;border-radius:0!important;}
     .gege-list-item:last-child{border-bottom:none!important;}#zte-geek-board{contain:layout;background-color:transparent!important;border-left:4px solid #0059fa!important;border-radius:0!important;padding:5px 0 5px 15px!important;margin:10px 0 15px 0!important;box-shadow:none!important;border-bottom:1px solid #f0f0f0!important;font-size:14px;display:flex;flex-direction:column;gap:6px;padding-bottom:15px!important;}#gege-global-overlay #zte-geek-board.geek-frozen-pane{position:sticky!important;top:0px!important;z-index:100!important;background-color:#f3f4f5!important;margin-top:0!important;padding-top:15px!important;box-shadow:0 10px 15px -3px rgba(0,0,0,0.05)!important;border-radius:0 0 8px 8px!important;}.gege-pin{cursor:pointer;font-size:11px;filter:grayscale(100%);opacity:0.5;transition:transform 0.2s;margin-left:2px;}
     .gege-pin.active{filter:none;opacity:1;transform:scale(1.1);}#gege-global-overlay{position:fixed;top:0;right:0;bottom:0;background:#f3f4f5;z-index:9999;overflow-y:auto;padding-bottom:50px;left:0;transition:left 0.3s ease;}@media (min-width: 1025px) and (orientation: landscape){#gege-global-overlay{left:max(15%, 240px);}}@media (max-width: 768px){.geek-right-box:has(#gb-wan-zero-up),.geek-right-box:has(#gb-cur-up-vol){display:none!important}.gege-list-item{padding:12px 10px!important}.config-item-box{position:relative!important;flex-direction:column!important;padding-bottom:0!important}.config-item .info,.config-item .logo,.config-item .speed{width:100%!important;border:none!important;padding:0!important;position:static!important}.config-item .dev-intro{min-height:auto!important;justify-content:center!important;padding-right:108px!important}.config-item .logo{padding-bottom:4px!important;position:relative!important}.gege-rssi{position:absolute!important;left:25px;top:calc(50% - 29px);transform:translate(-50%,-100%);font-size:11px!important;line-height:1.2;z-index:1}.gege-online-time{white-space:nowrap}.gege-online-time::before{content:none!important}.t-row{white-space:nowrap}.config-item .info{flex-direction:column!important;margin:0 0 6px 0!important;gap:2px!important}.dev-ip{position:absolute!important;top:0!important;right:0!important;font-size:11px!important;background:#e0e8f5;color:#0059fa!important;padding:2px 6px!important;border-radius:4px;font-weight:bold;line-height:1.2;z-index:20;width:auto!important;display:flex!important;flex-direction:column;align-items:flex-end}.dev-number{width:auto!important;margin:0!important;font-size:11px!important}.gege-via{display:block!important;font-size:10px!important;line-height:1.3!important;max-width:92px;overflow:hidden;text-overflow:ellipsis}.gege-ratio-box{width:100%!important;margin-top:2px!important;margin-bottom:0!important}.gege-down-box{width:100%!important;margin-top:2px!important}#zte-geek-board{padding:8px!important;gap:0!important;font-size:11.5px!important}.geek-row{height:auto!important;flex-wrap:wrap!important;margin-bottom:4px!important;justify-content:flex-start!important;gap:2px 6px!important;line-height:1.3!important}.geek-label{width:auto!important;min-width:60px!important;font-size:11.5px!important;flex:0 0 auto!important}.geek-val-box{width:auto!important;flex:1 1 0%!important;display:flex!important;flex-wrap:wrap!important;margin-left:0!important;gap:2px 6px!important}.geek-fixed-width{width:auto!important}.geek-right-box{width:100%!important;flex:0 0 100%!important;text-align:left!important;font-size:11.5px!important;margin-top:2px!important;margin-left:0!important}.gege-list-container{padding:8px!important}.zte-enhance-speed{gap:4px!important}}#zte-geek-board{position:relative!important;overflow:visible!important;}#gege-speed-chart{position:absolute;z-index:25;box-sizing:border-box;cursor:move;user-select:none;touch-action:none;container-type:inline-size;left:max(520px,52%);top:2px;width:clamp(320px,30%,650px);height:112px;}@media (max-width:768px){#gege-speed-chart{left:10px;width:clamp(180px,calc(100% - 20px),320px);height:96px}}#gege-speed-chart canvas{display:block;width:100%;height:100%;}.gege-chart-head,.gege-chart-foot{position:absolute;left:clamp(28px,8%,36px);right:8px;display:flex;align-items:center;pointer-events:none;font:bold clamp(9px,2.1cqw,11px) system-ui,sans-serif;white-space:nowrap;overflow:hidden;}.gege-chart-head{top:2px;color:#111;gap:8px;}.gege-chart-head [data-gc="range"]{color:#666;font-weight:normal;overflow:hidden;text-overflow:ellipsis;margin-left:auto;}.gege-chart-foot{bottom:4px;justify-content:flex-start;gap:clamp(3px,1.1cqw,12px);}.gege-chart-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis;}.gc-up{color:#ff4c00;flex:0 1 auto;}.gc-down{color:#0b5;flex:0 1 auto;}.gc-extra{color:#666;text-align:right;margin-left:auto;flex:1 1 0;min-width:0;}#gege-speed-chart .gege-chart-resize{position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;border-right:3px solid #0059fa;border-bottom:3px solid #0059fa;cursor:nwse-resize;border-radius:2px;}.gege-via{order:1;color:#9b72cf;font-size:12px;font-weight:bold;white-space:nowrap;}.gege-online-time:not(:empty)::before{content:'在线：'}@media (max-width:768px){.geek-val-box>span:has(#gb-wan-up-bps),.geek-right-box:has(#gb-wan-up-bps),#gb-pwan-bps-container,.geek-right-box:has(#gb-wc-pu){display:none!important}.geek-val-box>span:has(#gb-wan-up-vol),.geek-val-box>span:has(#gb-ratio-display){flex-basis:100%;margin-left:0!important}.geek-label{min-width:88px!important}.config-item .dev-intro .gege-up-box{width:auto!important;margin-right:-108px!important}.gege-up-box .t-row>span{white-space:nowrap}}
     ` }));
@@ -403,7 +405,7 @@ const WAN_COMPAT = [
         cSD = 0;
       // ---- 3. 解析 LAN 设备列表 ----
       if (S.pLC !== lCxt) { // LAN 帧比 WAN 帧稀，同一份文本只解析、换算一次，挂在解析结果上给后面的 WAN 帧复用
-        S.pL = parseXml(lCxt, "OBJ_CLIENTS_ID"); S.pLC = lCxt;
+        S.pL = parseXml(lCxt, "OBJ_CLIENTS_ID", RX_CLI); S.pLC = lCxt;
         for (const d of S.pL) if (d.MACAddress) { d.m = nM(d.MACAddress); d.u = s2b(d.UpRate); d.dn = s2b(d.DownRate); d.uT = (+d.UpThroughput || 0) * 8000; d.dT = (+d.DownThroughput || 0) * 8000; d.on = +(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0); d.nm = d.AliasName || d.HostName || d.DisplayedPictureName || ""; } // 官方累计流量 KB → bit
       }
       const rm = window.gegeRenderedMacs; let iD = !!window.gegeForceUIRedraw;
@@ -620,19 +622,33 @@ const calcStageRatio = (W, L_int, L_hp) => {
 
   // ---[7]------------------------ 可视化部件：火花线 / 图标 / 信号 / 总速率曲线 ------------------------
   // 火花线：取 32 点环形缓冲里最近 16 个采样（从旧到新），按 maxValue 缩放到 ▂~█ 八档
-const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), _spBuf = new Uint16Array(16), SP_EMPTY = '                ';
+const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), SP_EMPTY = '                ';
 // 设备卡片的节点与数值缓存（it._gege）的模板：每张卡片都从它复制，所有卡片共用一个隐藏类。
 // uRSSI、uPHY、rUI 各自往里写的顺序不同，按需追加的话每张卡片形状不一，rUI 逐卡读缓存会退化成超多态。
 // 数值键初值 -1、字符串键 undefined：保证第一帧的“有没有变”判断一定成立
 const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, logo: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rssiNode: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, viaNode: undefined, zBadge: undefined,
   kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kOn: -1, vIU: -1, vOU: -1, vID: -1, vOD: -1, qU: -1, qD: -1, zK: -1, kC: undefined, kCol: undefined, pt: undefined, spU: undefined, spD: undefined, sv: undefined, rv: undefined };
-      function getSpark(ringArr, headIdx, maxVal) { // 16 码点一次直出扁平字符串，免 16 次 ConsString 拼接（快约 2.89 倍），据说单线程程序快=省CPU？那就不顾虑了。我要的是节约性能不狭义等于高跑分！
-        const k = 7 / maxVal;
-        for (let i = 0; i < 16; i++) {
-          const v = ringArr[(headIdx - 15 + i) & 31];
-          _spBuf[i] = SPRK_CC[v < 4 ? 0 : Math.min(7, Math.max(1, (v * k) | 0))]; // 1/2/3 是拦截、漫游、异常的哨兵值，按无流量画
-        }
-        return String.fromCharCode(_spBuf[0], _spBuf[1], _spBuf[2], _spBuf[3], _spBuf[4], _spBuf[5], _spBuf[6], _spBuf[7], _spBuf[8], _spBuf[9], _spBuf[10], _spBuf[11], _spBuf[12], _spBuf[13], _spBuf[14], _spBuf[15]);
+      function getSpark(ringArr, headIdx, maxVal) { // 16 项展开直喂 fromCharCode：免中间 Uint16Array 与临时变量；v ≤ maxVal 故无需 Math.min，非零至少画一格用 || 1（1/2/3 是拦截、漫游、异常的哨兵值，按无流量画）
+        const k = 7 / maxVal, b = headIdx - 15;
+        let v;
+        return String.fromCharCode(
+          SPRK_CC[(v = ringArr[b & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 1) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 2) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 3) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 4) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 5) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 6) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 7) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 8) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 9) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 10) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 11) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 12) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 13) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 14) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
+          SPRK_CC[(v = ringArr[(b + 15) & 31]) < 4 ? 0 : ((v * k) | 0) || 1]
+        );
       }
   // ---- 图标 ----
       // Wi-Fi 信号图标：RSSI 越强，图形越饱满；极差时换成带 ! ? ✖ 的告警样式：圆点环偏左，右侧挂一个符号
@@ -1193,7 +1209,7 @@ const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined
   async function bVD(ol) {
     try {
       const h2 = [], h52 = [], h58 = [], hW = [];
-      (S.pLC === lCxt ? S.pL : parseXml(lCxt, "OBJ_CLIENTS_ID")).forEach(d => { // rSD 已解析过同一份文本就直接用
+      (S.pLC === lCxt ? S.pL : parseXml(lCxt, "OBJ_CLIENTS_ID", RX_CLI)).forEach(d => { // rSD 已解析过同一份文本就直接用
         if (!d.MACAddress) return;
         // 单台设备的卡片骨架（三列：头像+名称 / IP+MAC / 实时网速）；具体数字由 rUI 填充
         const m = nM(d.MACAddress),
