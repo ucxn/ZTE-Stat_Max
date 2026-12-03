@@ -18,6 +18,14 @@ You MUST strictly preserve the attribution to 『哥哥科技』, In any form. �
 **NC:**<br/>
 出于历史原因，将许可证的根文件名进行更改，容易造成很多兼容性错乱，故缩写不变。但其中的NC并非通常大家理解的纯粹非商业含义或简单法律意义。整个许可证中，永久不变且法律效力最高的永远是署名相关条款条例和规则。（即使我已更改该名称，但是本声明暂且放此不变）
 
+*Clarifications on the rule of boundary*:
+
+1. Sharing the official GitHub link (as well as the official Bilibili video link), and redistributing the official release unmodified (byte-for-byte identical, with the attribution intact), do not by themselves violate the rule of boundary, even when done in a commercial context or by a competitor.
+2. Passive revenue that merely accompanies such sharing, such as a platform's creator-incentive program, is not treated as commercial or competing use.
+3. Gating access to the software or its official link behind an account or a condition, including but not limited to redirecting traffic to a public account, "reply to get", time-limited or conditional access, and "follow to get", is commercial lead generation and is treated as commercial use, to which the rule of boundary applies in full.
+
+**澄清：**（1）分享官方链接（含官方GitHub、B站视频链接），以及原样分发官方版本（与官方逐字节一致、署名完整），本身不违反上述边界规则，即使处于商业场景或由竞争者进行；（2）仅伴随分享而被动产生的收益（如平台创作激励），不视为商业或竞争用途；（3）将软件或其官方链接置于账号关注、回复获取、限时或附条件获取等条件之后（包括但不限于公众号引流），属于商业引流，按商业使用对待，边界规则对其完全适用。
+
 ## Acceptance
 
 In order to get any license under these terms, you must agree
