@@ -1,4 +1,4 @@
-### [工程快速指南 / Quick Guide to Engineering](LICENSE/CopyRight.md)
+### [工程快速指南 / Quick Guide to Engineering](LICENSE/Readme.md)
 ## 🔓 APL For Bro 即为汉语中的开源
 本项目的许可条件之一为弱传染性协议，目录级隔离，不影响您的核心代码！
 

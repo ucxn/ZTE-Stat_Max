@@ -75,7 +75,7 @@ When developing based on this program, the Absolute depth level of the attributi
 
 For instance, when an end-user navigates into a module or feature primarily powered by this software, the text "哥哥科技" MUST be displayed prominently and without alteration in the exact original position designed by the Author on the UI of that specific directory/module. Any attempt to fold, collapse, or relocate the attribution into secondary or hidden menus is strictly forbidden.
 
-A more practical quick-read guide is available in [CopyRight.md](CopyRight.md#the-simplified-summary-for-quick-read).
+A more practical quick-read guide is available in [Readme.md](Readme.md#the-simplified-summary-for-quick-read).
 
 ## Copyright License
 The licensor grants you a copyright license for the

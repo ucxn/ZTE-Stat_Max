@@ -53,7 +53,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 
     1.19. "SUPPLEMENT FILE" means a file distributed with the Licensed Work having a file name "suppfile.txt".
     1.20. "THIRD PARTY" has the meaning assigned in Part 4 of Exhibit A.
-    1.21. "AUTHOR" and "BRO-TECH" each mean the Initial Contributor, and "THE SOFTWARE" means the Licensed Work.
+    1.21. "AUTHOR" and "Bro-Tech" each mean the Initial Contributor, who is 哥哥科技; and "THE SOFTWARE" means the Licensed Work.
 
 2. LICENSE.
     2.1. COPYRIGHT LICENSE FROM INITIAL AND SUBSEQUENT CONTRIBUTORS.
@@ -108,6 +108,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	Exhibit A and the accompanying Supplement File) with each copy of the Licensed Work distributed. In particular, this License must be prominently distributed with the Licensed 
 	Work in a file called "APL-Bro-License.txt." In addition, the License Notice in Part 5 of Exhibit A must be included at the beginning of all Source Code files, and viewable to a user 
 	in any executable such that the License Notice is reasonably brought to the attention of any party using the Licensed Work.
+	For a User Script distributed as a single file, a License Notice in that file's header naming this License and giving a URL to it satisfies the copy-of-license requirement.
 
     3.2. EXECUTABLE DISTRIBUTIONS OF THE LICENSED WORK.
     A Distributor may choose to distribute the Licensed Work, or any portion thereof, in Executable form (an "EXECUTABLE DISTRIBUTION") to any third party, under the terms of Section 2 
@@ -240,7 +241,8 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
     7.3. This License, including without limitation the rights granted hereunder to a particular Recipient, will terminate automatically and immediately, without notice, if such Recipient is in
 	material breach of any of the terms of this License. Without limiting the foregoing, any material breach by such Recipient of any term of any other License under which such Recipient is granted
 	any rights to the Licensed Work shall constitute a material breach of this License.
-	Any breach of the Attribution Requirements, or of the free-of-charge distribution requirements in Sections 3.2 or 3.3, shall constitute a material breach of this License.
+
+	ANY BREACH OF THE ATTRIBUTION REQUIREMENTS (including but not limited to Sections 3.10–3.11 and 10.2) CONSTITUTES A MATERIAL BREACH OF THIS LICENSE.
 	Curing a breach shall not automatically reinstate any terminated rights under this License; reinstatement requires the Initial Contributor's express written consent. Neither termination nor cure
 	shall release the Recipient from liability for any breach occurring before such termination or cure.
 
@@ -322,7 +324,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		based on this program, the absolute depth level of the attribution within the End User Interface (UI) hierarchy actually accessible to end users must remain unchanged;
 		furthermore, upon integration into a larger work, its "relative depth level" within the navigation and interaction architecture shall suffer no degradation.
 
-		The more practical guide is on [https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE/CopyRight.md#the-simplified-summary-for-quick-read]
+		The more practical guide is on [https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE/Readme.md#the-simplified-summary-for-quick-read]
 
 		For instance, when an end-user navigates into a module or feature primarily powered by this software, the text "哥哥科技" (Brother Tech) MUST be displayed prominently and
 		without alteration in the exact original position designed by the Author on the GUI of that specific directory/module. Any attempt to fold, collapse, or relocate the attribution

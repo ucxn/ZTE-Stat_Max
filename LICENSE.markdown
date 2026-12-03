@@ -53,7 +53,7 @@ In SPDX notation:
 - 哥哥科技显著署名附加条款: [`BroTech Prominent Attribution Terms`](#brotech-prominent-attribution-terms)
 - Broware PBY-Attribution License 1.0: [`BR-PBY-1.0.md`](./LICENSE/BR-PBY-1.0.md)
 
-针对开发使用的工程快速*参考* 指南：[Abstract of key rules for developers](/LICENSE/CopyRight.md)
+针对开发使用的工程快速*参考* 指南：[Abstract of key rules for developers](/LICENSE/Readme.md)
 
 无论使用何种许可证，都应当保留作者的显著署名。<br>
 Regardless of the license used, the prominent attribution to 哥哥科技 must be retained.
