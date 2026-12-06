@@ -1,3 +1,4 @@
+import hmac
 import logging
 import json
 from aiohttp import web
@@ -8,7 +9,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 DOMAIN = "gbnpa_router"
 # 保持和你油猴脚本里的 webhook 路径一致！
-WEBHOOK_ID = "gbnpa_router_webhook" 
+WEBHOOK_ID = "gbnpa_router_webhook"
+WEBHOOK_SECRET = "【请填写与探针中相同的鉴权密钥】"
 SIGNAL_UPDATE = f"{DOMAIN}_data_update"
 PLATFORMS = ["sensor"]
 
@@ -20,6 +22,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def handle_webhook(hass, webhook_id, request):
         """处理油猴发来的 JSON 数据包"""
+        if not hmac.compare_digest(request.headers.get("X-GBNPA-Secret", ""), WEBHOOK_SECRET):
+            return web.Response(status=401, text="Unauthorized")
         try:
             text = await request.text()
             raw_payload = json.loads(text)

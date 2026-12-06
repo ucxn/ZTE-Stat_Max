@@ -6,7 +6,9 @@ triggers:
     local_only: true
     webhook_id: gbnpa_router_webhook
     trigger: webhook
-conditions: []
+conditions:
+  - condition: template
+    value_template: "{{ trigger.headers.get('x-gbnpa-secret', '') == '【请填写与探针中相同的鉴权密钥】' }}"
 actions:
   - data:
       payload: "{{ trigger.json }}"
