@@ -12,7 +12,7 @@
 // @name            中兴路由器增强 ZTE-Stat_Max
 // @name:en         ZTE-Stat_Max
 // @namespace       ucxn
-// @version         6.2.9
+// @version         6.3.1
 // @website         https://github.com/ucxn/ZTE-Stat_Max
 // @supportURL      https://b23.tv/BV1PtR7B8ECC
 // @description     一款针对中兴官方计数器和UI不区分上下行、流量数据不可靠、网页隐藏API等问题而诞生的测控“引擎”，一个庞大的循环流程说明图；融合了哥哥的大量思想和算法，探索属于家庭网关的真相。
@@ -44,6 +44,7 @@
 
 (function () {
   'use strict';
+  const { Object, Date, Math, Infinity, performance, Number, Float64Array, parseInt, Error, String, Array, Int32Array, Uint32Array, Set, JSON, parseFloat, encodeURIComponent, decodeURIComponent } = globalThis, undefined = void 0;
   console.log(`🚀 哥哥科技 V${(typeof GM_info !== 'undefined' && GM_info.script?.version) || '6.0'} 引擎已装载...`);
 
   // ---[0]------------------------ 读者极客环境变量配置区 ------------------------
@@ -102,6 +103,7 @@
     宽带最大外网上行速率: 3e8 //请略微大于真实值；500兆为5e8，一千兆1e9
   };
   
+  // 🚨 如果在💡脚本猫📌中不使用配置面板 ⚠️，而是直接🔍修改上面的ℹ️字面量📢，请务必❎注释⚡掉下面这一行‼️❕
   if (typeof GM_getValue === 'function') for (const g of ['模式', '阈值', '节奏', '周期', '算法']) for (const k in CONFIG) { let v = GM_getValue(g + '.' + k); if (v == null || v === '') continue; if (typeof v === 'string') v = v.split('：')[0].trim(); if (v === 'auto') continue; const d = CONFIG[k], n = typeof v === 'boolean' ? +v : parseFloat(v); CONFIG[k] = k === '信号强度刷新周期' ? (Number.isNaN(n) ? d : 1 << (n | 0)) : (k === '宽带最大外网下行速率' || k === '宽带最大外网上行速率') ? (Number.isNaN(n) ? d : n * 1e6) : typeof d === 'number' ? (Number.isNaN(n) ? d : n) : (k === '外网计数器' || k === '盲漫游') ? (Number.isNaN(n) ? undefined : n) : v; }
 
   // ---[1]------------------------ 全局状态与运行时变量 ------------------------
@@ -419,7 +421,7 @@ const WAN_COMPAT = [
       if (!iD && cArr.length !== window.gegeRenderedMacs.size) iD = !0;
       const ol = S.ol || (S.ol = document.getElementById('gege-global-overlay'));
       if (iD) {
-        for (let m in S.cls) if (!cI[m]) { // 已经下线的设备：把最后一段速率按半个周期补进积分，然后速率清零
+        for (const m in S.cls) if (!cI[m]) { // 已经下线的设备：把最后一段速率按半个周期补进积分，然后速率清零
           const cS = S.cls[m]; let dt = (lanNow - cS.lUT) * .001;
           if (dt > lanDt) dt = lanDt; dt *= .5;
           cS.intUp += cS.upR * dt;
@@ -562,8 +564,8 @@ const WAN_COMPAT = [
 
   // ---[6]------------------------ 周期结算与 CSV 导出 ------------------------
   // 周期判断线的计算在 [3] 的 S.calcTime
+  const csvRow = a => a.map(v => `"${(typeof v === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(v) ? "'" + v : String(v ?? '')).replaceAll('"', '""')}"`).join(','); // RFC 4180 加引号 + 公式注入防护
   function buildCSV() {
-    const csvRow = a => a.map(v => `"${(typeof v === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(v) ? "'" + v : String(v ?? '')).replaceAll('"', '""')}"`).join(','); // RFC 4180 加引号 + 公式注入防护
     return ((sp, now, start) => '\uFEFF' + [
       csvRow([`哥哥科技 硬路由 NPU 增强系列：专用组件 ${版本号} 生成`]),
       csvRow([`统计周期：${new Date(start + CONFIG.时区补偿).toISOString().replace('T', ' ').slice(0, 19)} 至 ${new Date(now + CONFIG.时区补偿).toISOString().replace('T', ' ').slice(0, 19)} (UTC${CONFIG.时区补偿 > 0 ? '+' : ''}${CONFIG.时区补偿 / 3600000})${CONFIG.readSaveData === 1 ? ' （含路由器后台读档）' : ''}`]),
@@ -599,7 +601,7 @@ function doSettle(nowMs) {
     S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn = S.wZEU = S.wZED = S.wZEUC = S.wZEDC = S.lwTU = S.lwTD = 0; // 内存原地清零；lwTU 不清的话下一个窗口的平均速率会算成负数
     Phys.tU = Phys.tD = Phys.zEU = Phys.zED = Phys.zEUC = Phys.zEDC = 0; for (const k in Phys.p) Phys.p[k].tU = Phys.p[k].tD = 0; // 物理口和逻辑 WAN 同一个周期起点：内外网比取两者平均，外网计数器首帧也从这里借起点
     S.lLT = performance.now();
-    for (let k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
     document.getElementById('gb-w-bnr')?.remove(); // 预警横幅
     S.calcTime(Math.max(nowMs, S.Force_MS - CONFIG.自动导出 * 60000 + 1000) + CONFIG.时区补偿); // 瞬间算出下月/下周新判断线
     window.gegeForceUIRedraw = !0; // 重绘 UI
@@ -621,7 +623,6 @@ const calcStageRatio = (W, L_int, L_hp) => {
 
   // ---[7]------------------------ 可视化部件：火花线 / 图标 / 信号 / 总速率曲线 ------------------------
   // 火花线：取 32 点环形缓冲里最近 16 个采样（从旧到新），按 maxValue 缩放到 ▂~█ 八档
-const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]);
 // 设备卡片的节点与数值缓存（it._gege）的模板：每张卡片都从它复制，所有卡片共用一个隐藏类。
 // uRSSI、uPHY、rUI 各自往里写的顺序不同，按需追加的话每张卡片形状不一，rUI 逐卡读缓存会退化成超多态。
 // 数值键初值 -1、字符串键 undefined：保证第一帧的“有没有变”判断一定成立
@@ -633,22 +634,22 @@ let _io = null;
         const k = 7 / maxVal, b = headIdx - 15;
         let v;
         return String.fromCharCode(
-          SPRK_CC[(v = ringArr[b & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 1) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 2) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 3) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 4) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 5) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 6) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 7) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 8) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 9) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 10) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 11) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 12) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 13) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 14) & 31]) < 4 ? 0 : ((v * k) | 0) || 1],
-          SPRK_CC[(v = ringArr[(b + 15) & 31]) < 4 ? 0 : ((v * k) | 0) || 1]
+          (v = ringArr[b & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 1) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 2) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 3) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 4) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 5) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 6) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 7) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 8) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 9) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 10) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 11) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 12) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 13) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 14) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1),
+          (v = ringArr[(b + 15) & 31]) < 4 ? 32 : 9601 + (((v * k) | 0) || 1)
         );
       }
   // ---- 图标 ----
@@ -684,7 +685,7 @@ let _io = null;
         });
         if (!S.oDC) return;
         const fx = S.RSSI频率修正 || 0;
-        for (let m in S.cls) {
+        for (const m in S.cls) {
           const cS = S.cls[m], it = S.oDC[m], lRs = cS.lRs ?? cS.rssi; let rRs = cS.rssi;
           if (!it) continue;
           const cache = it._gege ??= { ...GC };
@@ -707,13 +708,13 @@ let _io = null;
         }
       }
       function uPHY(dL) { // dL：vue_internet_ethport_data 解析出的网口列表；不传则只刷新界面
-        if (dL) for (let m in S.cls) {
+        if (dL) for (const m in S.cls) {
           const cS = S.cls[m];
           if (!/^eth\d+$/i.test(cS.ifc || '')) continue;
           cS.phy = +(dL.find(x => x.EthPortAliasName === 'LAN' + cS.ifc.slice(3) || x._InstID === cS.ifc)?.EthPortSpeed || 0);
         }
         if (!S.oDC) return;
-        for (let m in S.cls) {
+        for (const m in S.cls) {
           const cS = S.cls[m], it = S.oDC[m];
           if (!it || !/^eth\d+$/i.test(cS.ifc || '')) continue;
           const cache = it._gege ??= { ...GC }, logo = cache.logo ??= it.querySelector('.dev-logo'), sv = gPSvg(cS.phy);
@@ -844,7 +845,7 @@ let _io = null;
     // hp*：高精之和（含已下线设备）；curHp*：仅在线设备；ab*：“当前总计”（官方累计之和）；tot_cU：周期上行之和（上行占比分母）；tOD：在线官方下行之和（下行占比分母）
     const dv = S.rTick === 1 ? {} : null, rs2 = CONFIG.readSaveData === 2; // 快照只在存档和结算的那一帧才有人读，其余帧不造
     let tOD = 0, hpU = 0, hpD = 0, abU = 0, abD = 0, curHpU = 0, curHpD = 0, tot_cU = 0;
-    for (let k in S.cls) {
+    for (const k in S.cls) {
       const s = S.cls[k], cC = cI[k];
       tot_cU += (s.qU = s.lU > s.uB ? s.lU - s.uB : 0);
       s.qD = s.lD > s.dB ? s.lD - s.dB : 0;
@@ -1231,9 +1232,9 @@ let _io = null;
       // Mesh 适配徽标：隐藏设备里存在“不是 Mesh 子节点”的（mesh 字段显式为 false）就显示“全面适配”；旧徽标要在 innerHTML 被替换之前读，显示过“全面适配”就不再降级
       requestAnimationFrame(() => {
         ol.innerHTML = `<div style="padding: 20px; max-width: 1580px; margin: 0 auto; min-height: 100%;"><div id="gege-board-anchor"></div><div id="config-list" class="config-list gege-list-container"><div class="gege-section"><div class="config-title">有线设备${(window.gegeHiddenDevices && Object.keys(window.gegeHiddenDevices).length > 0) ? `<span id="gege-mesh-badge" style="color: #ff4c00; font-size: 13px; font-weight: normal; margin-left: 10px; font-family: Consolas;">(哥哥科技：${ol.querySelector('#gege-mesh-badge')?.textContent === '(哥哥科技：Mesh全面适配)' || Object.values(window.gegeHiddenDevices).some(d => d?.mesh === false) ? 'Mesh全面适配' : '智能Mesh适配'})</span>` : ''}</div>${hW.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.8GHz':'5.2GHz'}）</div>${h52.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.2GHz':'5.8GHz'}）</div>${h58.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（2.4GHz）</div>${h2.join('')||'<div class="gege-empty-state">没有连接设备</div>'}
-        </div><div style="margin-top: 25px; padding-top: 15px; border-top: 1px dashed #eee; text-align: center; font-family: Consolas, 'Microsoft YaHei', sans-serif;"><div style="font-size: 11.5px; color: #777; font-style: italic; margin-bottom: 8px;">“在一个文明社会，干净的、不被监视与吸血的网络，是我们每个人的基本权利。”　<a href=\"https://github.com/ucxn/Bro-Stat/blob/main/.github/Install.md#安卓客户端\" target=\"_blank\" style=\"color: #e53935; font-style: normal; text-decoration: underline;\">点击下载/了解 APP</a></div><div style="font-size: 10.5px; color: #999; line-height: 1.3; margin-bottom: 8px;">本交互式界面为“哥哥科技”范文；分享请使用官方链接，仅对尊重署名且持续保留者开放源代码，按“原样”免费提供，不对其适用性、稳定性、精密度或任何商业场景的合规性作任何担保。<a href="https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE.markdown" target="_blank" style="color: #777; text-decoration: underline;">分享/查看许可证</a><br>协议规定：基于本文的任何修改均不得移除本界面的署名，也不得弱化“显示的程度”。保持显著GUI署名、原样保留全文中所有“哥哥科技”样式完全不变且轻松可见，是使用任意文本码的合法性的前置条件。
+        </div><div style="margin-top: 25px; padding-top: 15px; border-top: 1px dashed #eee; text-align: center; font-family: Consolas, 'Microsoft YaHei', sans-serif;"><div style="font-size: 11.5px; color: #777; font-style: italic; margin-bottom: 8px;">“在一个文明社会，干净的、不被监视与吸血的网络，是我们每个人的基本权利。”　<a href="https://github.com/ucxn/Bro-Stat/blob/main/.github/Install.md#安卓客户端" target="_blank" style="color: #e53935; font-style: normal; text-decoration: underline;">点击下载/了解 APP</a></div><div style="font-size: 10.5px; color: #999; line-height: 1.3; margin-bottom: 8px;">本交互式界面为“哥哥科技”范文；分享请使用官方链接，仅对尊重署名且持续保留者开放源代码，按“原样”免费提供，不对其适用性、稳定性、精密度或任何商业场景的合规性作任何担保。<a href="https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE.markdown" target="_blank" style="color: #777; text-decoration: underline;">分享/查看许可证</a><br>协议规定：基于本文的任何修改均不得移除本界面的署名，也不得弱化“显示的程度”。保持显著GUI署名、原样保留全文中所有“哥哥科技”样式完全不变且轻松可见，是使用任意文本码的合法性的前置条件。
         </div><div style="font-size:12px;color:#555;"><svg xmlns="http://www.w3.org/2000/svg" width="110" height="18" viewBox="0 0 122 20" role="img" aria-label="Brother 哥哥设计" style="vertical-align:middle;margin-right:6px"><defs><linearGradient id="bg1" x2="0" y2="1"><stop stop-color="#4b4b4b"/><stop offset=".5" stop-color="#333"/><stop offset="1" stop-color="#1f1f1f"/></linearGradient><linearGradient id="bg2" x2="0" y2="1"><stop stop-color="#52d58c"/><stop offset=".52" stop-color="#31bc71"/><stop offset="1" stop-color="#218b50"/></linearGradient><linearGradient id="sh" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset=".46" stop-opacity="0"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="c"><rect width="122" height="20" rx="4"/></clipPath></defs><g clip-path="url(#c)"><path fill="url(#bg1)" d="M0 0h24v20H0z"/><path fill="url(#bg2)" d="M24 0h98v20H24z"/><path fill="url(#sh)" d="M0 0h122v20H0z"/></g><g transform="translate(4 2)"><rect width="15" height="15" rx=".6" fill="#fff"/><rect x="1" y="1" width="13" height="13" fill="#58d18d"/><path fill="#fff" d="M1 1h7v7z"/><path fill="#32bf70" d="M8 1h6v13H8z"/><path fill="#1ba856" d="M1 14h7V8l6 6z"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="73" y="15" fill="#000" fill-opacity=".28">Broware BY NC</text><text x="73" y="14">Broware BY NC</text></g></svg>
-		<a href="https://github.com/ucxn/ZTE-Stat_Max" target="_blank" style="color:#0059fa;text-decoration:none;font-weight:bold;">ZTE-Stat_Max 增强组件</a> <span title="定稿时间：2026-12.02 22时26&#10;体裁设计：哥哥科技 BroTech&#10;Bilibili UID：501430041&#10;QQ群：680464365" style="cursor:help; border-bottom:1px dotted #ccc; font-family:Consolas;">${版本号}</span> | Copyright &copy; 2026 <a href="https://www.bilibili.com/video/BV1PtR7B8ECC" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">哥哥科技</a> (BroTech)<span style="color: #888; font-weight: normal;">&nbsp;&nbsp;朋友：<a href="https://space.bilibili.com/544253177" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">明明不远</a><span style="color: #888; font-weight: normal;"> | 保留所有权利</span>&nbsp;&nbsp;<a href="https://scriptcat.org/zh-CN/script-show-page/6194" target="_blank" style="color: #666; text-decoration: none;">点此分享</a>&nbsp;&nbsp;闲鱼友链：<a href="https://www.goofish.com/personal?userId=2216485229713" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">音像闲置好物</a></div></div></div></div>`;
+		<a href="https://github.com/ucxn/ZTE-Stat_Max" target="_blank" style="color:#0059fa;text-decoration:none;font-weight:bold;">ZTE-Stat_Max 增强组件</a> <span title="定稿时间：2026-12.15 17时&#10;体裁设计：哥哥科技 BroTech&#10;Bilibili UID：501430041&#10;QQ群：680464365" style="cursor:help; border-bottom:1px dotted #ccc; font-family:Consolas;">${版本号}</span> | Copyright &copy; 2026 <a href="https://www.bilibili.com/video/BV1PtR7B8ECC" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">哥哥科技</a> (BroTech)<span style="color: #888; font-weight: normal;">&nbsp;&nbsp;朋友：<a href="https://space.bilibili.com/544253177" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">明明不远</a><span style="color: #888; font-weight: normal;"> | 保留所有权利</span>&nbsp;&nbsp;<a href="https://scriptcat.org/zh-CN/script-show-page/6194" target="_blank" style="color: #666; text-decoration: none;">点此分享</a>&nbsp;&nbsp;闲鱼友链：<a href="https://www.goofish.com/personal?userId=2216485229713" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">音像闲置好物</a></div></div></div></div>`;
       window.gegeRenderNotice && window.gegeRenderNotice();
       S._domRebuilt = true;});}
     catch (e) {
@@ -1384,7 +1385,7 @@ let _io = null;
       const tS = lT.querySelector('span');
       if (tS) {
         const pT = (t, s) => {
-          let l = s.length, o = (l === 6) ? (l + 9) : 15;
+          const l = s.length, o = (l === 6) ? (l + 9) : 15;
           return decodeURIComponent(
             escape(window.atob(t.substring(o).split('').reverse().join(''))));
         };
@@ -1394,7 +1395,7 @@ let _io = null;
           'ZTE_LEGACY_OS': "ZTE_AUTH_TOKEN_/pM4aC7yX9kH3bV2rN6dW8qG"
         };
         const gHP = () => {
-          let m = Object.keys(aM).length,
+          const m = Object.keys(aM).length,
             hI = (m << 2) - 10;
           return Object.keys(aM)[hI ^ 3];};
         tS.textContent = pT(aM[gHP()], tS.textContent);
@@ -1723,7 +1724,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
             }
           } catch(e) {console.warn(`[哥哥科技] Mesh狙击失败`, e.message);}
           if (mDC !== null) {
-            if (lF) for (let m in window.gegeHiddenDevices) if (lF.includes(m)) {
+            if (lF) for (const m in window.gegeHiddenDevices) if (lF.includes(m)) {
               delete window.gegeHiddenDevices[m];
               window.gegeForceUIRedraw = !0;
             }
@@ -1731,7 +1732,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
             window.gegeLastLanFingerprint = lF;
             window.gegeLastMeshDevCount = mDC;
             if (mDC === 0) {
-              for (let m in window.gegeHiddenDevices) {
+              for (const m in window.gegeHiddenDevices) {
                 if (window.gegeHiddenDevices[m]?.mesh) {
                   delete window.gegeHiddenDevices[m];
                   window.gegeForceUIRedraw = !0;
