@@ -1,6 +1,6 @@
 # Broware PBY-Attribution License 1.0
 
-2026.11.24
+2026.12.16
 
 *This license is adapted from the polyform [standardized License](https://polyformproject.org/licenses). This modified version is not affiliated with the Origin Project.*
 ## Copyright © 2026 哥哥科技
@@ -24,10 +24,22 @@ You MUST strictly preserve the attribution to 『哥哥科技』, In any form. �
 2. Passive revenue that merely accompanies such sharing, such as a platform's creator-incentive program, is not treated as commercial or competing use.
 3. Gating access to the software or its official link behind an account or a condition, including but not limited to redirecting traffic to a public account, "reply to get", time-limited or conditional access, and "follow to get", is commercial lead generation and is treated as commercial use, to which the rule of boundary applies in full.
 
-**澄清：**（1）分享官方链接（含官方GitHub、B站视频链接），以及原样分发官方版本（与官方逐字节一致、署名完整），本身不违反上述边界规则，即使处于商业场景或由竞争者进行；（2）仅伴随分享而被动产生的收益（如平台创作激励），不视为商业或竞争用途；（3）将软件或其官方链接置于账号关注、回复获取、限时或附条件获取等条件之后（包括但不限于公众号引流），属于商业引流，按商业使用对待，边界规则对其完全适用。
+**Note on Official Links:** You must share standard, user-facing links so that users reach the Author's information or files through the normal front-end page experience. You must not use API endpoints (including, without limitation, Bilibili APIs) or direct file links (including, without limitation, GitHub Raw URLs). Ordinary redirects are permitted, but silent redirects—such as background resolution or programmatic pass-throughs that bypass the official page—are prohibited.
+
+**澄清：**（1）分享官方链接的原样交互形式（含官方GitHub、B站视频链接），以及原样分发官方版本（与官方逐字节一致、署名完整），本身不违反上述边界规则，即使处于商业场景或由竞争者进行；（2）仅伴随分享而被动产生的收益（如平台创作激励），不视为商业或竞争用途；（3）将软件或其官方链接置于账号关注、回复获取、限时或附条件获取等条件之后（包括但不限于公众号引流），属于商业引流，按商业使用对待，边界规则对其完全适用。
+
+**针对官方链接之说明：** 您必须分享正常的链接，使用户通过正常的前端页面交互流程，获取关于我的信息或者文件。您不得使用API接口（包括但不限于B站）或者直链（包括但不限于GitHub Raw），您可以进行跳转，但不能进行静默跳转。
+
+The following are examples of compliant official links. As long as you reproduce these links verbatim, you may use them in any context, unless doing so involves deliberately misleading presentation or infringement:
+
+以下是合法的链接示例，只要您原样地转载这些链接，那么除非进行特意的误导化呈现或侵权，您可以在任何情况下使用这些链接：
+1. https://github.com/ucxn/ZTE-Stat_Max
+2. https://scriptcat.org/script-show-page/6194
+3. https://space.bilibili.com/501430041
+4. https://www.bilibili.com/video/BV1PtR7B8ECC
+5. https://b23.tv/av117434824589788
 
 ## Acceptance
-
 In order to get any license under these terms, you must agree
 to them as both strict obligations and conditions to all
 your licenses.
@@ -56,6 +68,7 @@ Any redistribution, modification, porting, merging, integration, translation, co
 Preserving the complete literal text “哥哥科技”, together with its actual display, visibility, and prominence, is an inseparable condition of every license right granted by the author for this software.
 
 ### Additional
+
 The rights to use this software are granted to you ONLY subject to the absolute condition precedent of your complete, continuous, and strict compliance with the prominent attribution requirements herein. If you are unable to comprehend the legal implications of these terms, you are advised to consult independent legal counsel. Conversely, under no circumstances may you isolate, sever, or selectively apply the rights-granting clauses without fulfilling the prominent attribution obligations.
 
 Should you fail to understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the official original link or download the software exclusively for personal, local use; any and all other operations or distributions are strictly prohibited.
@@ -148,7 +161,6 @@ to you for any damages arising out of these terms or the use
 or nature of the software, under any kind of legal claim.*
 
 ## Personal Uses
-
 Personal use for research, experiment, and testing for
 the benefit of public knowledge, personal study, private
 entertainment, hobby projects, amateur pursuits, or religious
@@ -156,7 +168,6 @@ observance, without any anticipated commercial application,
 is use for a permitted purpose.
 
 ## Noncommercial Organizations
-
 Use by any charitable organization, educational institution,
 public research organization, public safety or health
 organization, environmental protection organization,
