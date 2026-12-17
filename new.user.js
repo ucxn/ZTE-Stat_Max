@@ -600,7 +600,7 @@ function doSettle(nowMs) {
     S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn = S.wZEU = S.wZED = S.wZEUC = S.wZEDC = S.lwTU = S.lwTD = 0; // 内存原地清零；lwTU 不清的话下一个窗口的平均速率会算成负数
     Phys.tU = Phys.tD = Phys.zEU = Phys.zED = Phys.zEUC = Phys.zEDC = 0; for (const k in Phys.p) Phys.p[k].tU = Phys.p[k].tD = 0; // 物理口和逻辑 WAN 同一个周期起点：内外网比取两者平均，外网计数器首帧也从这里借起点
     S.lLT = performance.now();
-    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = s.zEU = s.zED = s.zUC = s.zDC = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
     document.getElementById('gb-w-bnr')?.remove(); // 预警横幅
     S.calcTime(Math.max(nowMs, S.Force_MS - CONFIG.自动导出 * 60000 + 1000) + CONFIG.时区补偿); // 瞬间算出下月/下周新判断线
     window.gegeForceUIRedraw = !0; // 重绘 UI
@@ -1506,16 +1506,19 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       }
       // 官方 XML 里取一个字段的整数值：定位到 <ParaName> 之后的第一个 <ParaValue>
       const tx = parseInt(t.slice(t.indexOf('<ParaValue>', iT) + 11)), rx = parseInt(t.slice(t.indexOf('<ParaValue>', iR) + 11));
+      if (tx !== tx || rx !== rx) return;
       if (!(CONFIG.外网计数器 > 0)) CONFIG.外网计数器 = CONFIG.外网计数器 & 2 || 1;
       if (WC.rx === undefined) WC.p = CONFIG.readSaveData !== 2 && Phys.lT > 0; // 物理积分不存档，读档模式只和逻辑 WAN 比
       // 积分只在速率变化时结账，此刻还有一段按当前速率没入账，补到计数器的采样时刻再比
       let iU = WC.p ? Phys.tU + Phys.wU * (n - Phys.lT) * 0.001 : S.wTotUp + S.wInstUp * (n - S.wLT) * 0.001,
         iD = WC.p ? Phys.tD + Phys.wD * (n - Phys.lT) * 0.001 : S.wTotDn + S.wInstDn * (n - S.wLT) * 0.001;
       // 首帧借积分当起点，两行数字从此对齐；读档模式接着存档里的计数器走，积分不再覆盖它
-      const g = S.bd._g;
-      if (WC.rx === undefined) { WC.u ??= iU; WC.d ??= iD; g['gb-wc-row'].style.display = 'flex'; g['gb-wc-src'].textContent = WC.p ? '(物理)' : '(逻辑)'; }
+      if (WC.rx === undefined) { WC.u ??= iU; WC.d ??= iD; }
       else { WC.u += ((tx - WC.tx) >>> 0) * 8; WC.d += ((rx - WC.rx) >>> 0) * 8; }
       WC.tx = tx; WC.rx = rx;
+      const g = S.bd?._g;
+      if (!g) return;
+      if (g['gb-wc-row']._p !== WC.p) { g['gb-wc-row']._p = WC.p; g['gb-wc-row'].style.display = 'flex'; g['gb-wc-src'].textContent = WC.p ? '(物理)' : '(逻辑)'; }
       g['gb-wc-up'].textContent = `🔼 ${fV(WC.u)}`;
       g['gb-wc-down'].textContent = `🔽 ${fV(WC.d)}`;
   // 积分精度的百分比文本，保留两位小数（分子为积分值，分母为计数器值）
