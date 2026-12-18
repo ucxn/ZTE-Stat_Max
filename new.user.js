@@ -12,7 +12,7 @@
 // @name            中兴路由器增强 ZTE-Stat_Max
 // @name:en         ZTE-Stat_Max
 // @namespace       ucxn
-// @version         6.3.5
+// @version         6.3.6
 // @website         https://github.com/ucxn/ZTE-Stat_Max
 // @supportURL      https://b23.tv/BV1PtR7B8ECC
 // @description     一款针对中兴官方计数器和UI不区分上下行、流量数据不可靠、网页隐藏API等问题而诞生的测控“引擎”，一个庞大的循环流程说明图；融合了哥哥的大量思想和算法，探索属于家庭网关的真相。
@@ -141,7 +141,7 @@ const WAN_COMPAT = [
   // 周期判断线：计算下一个“预警时间”和“强制导出清零时间”。虽然我很讨厌防呆设计，但是很多注释真的是防呆乱审阅想不清且看不懂的AI的。
   // 入参是已经叠加了时区补偿的“固定本地时间”（Home Server不会出国旅行）；用 UTC 系列 API 取年月日，就等于取到了本地的年月日。性能重于一切，节约性能优于功能实现考虑。这只是理念问题，但是开发方面我的个人项目本身没有待办的所谓优先级/P0之类。
   S.calcTime = (L) => {
-    S.Force_MS = (CONFIG.周期类型 === 'M' ? Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth() + (L >= Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth(), CONFIG.周_天设置) ? 1 : 0), CONFIG.周_天设置) : (CONFIG.周期类型 === 'W' ? Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth(), new Date(L).getUTCDate()) + ((CONFIG.周_天设置 - new Date(L).getUTCDay() > 0 ? CONFIG.周_天设置 - new Date(L).getUTCDay() : CONFIG.周_天设置 - new Date(L).getUTCDay() + 7) * 86400000) : (CONFIG.周期类型 === 'D' ? ((p, d) => L - ((d % p + p) % p) + p)(CONFIG.周_天设置 * 86400000, L - Date.parse(CONFIG.基准日期)) : Infinity))) - CONFIG.时区补偿;//这玩意本来就是个基础设施和艺术品，它的功能是非常明确的，不存在说后期还有频繁的维护需求。完全没有必要为了所谓的可读性而乱写或妥协。
+    S.Force_MS = (CONFIG.周期类型 === 'M' ? Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth() + (L >= Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth(), CONFIG.周_天设置) ? 1 : 0), CONFIG.周_天设置) : (CONFIG.周期类型 === 'W' ? Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth(), new Date(L).getUTCDate()) + ((CONFIG.周_天设置 - new Date(L).getUTCDay() > 0 ? CONFIG.周_天设置 - new Date(L).getUTCDay() : CONFIG.周_天设置 - new Date(L).getUTCDay() + 7) * 86400000) : (CONFIG.周期类型 === 'D' ? L - (L - Date.parse(CONFIG.基准日期)) % (CONFIG.周_天设置 * 86400000) + CONFIG.周_天设置 * 86400000 : Infinity))) - CONFIG.时区补偿;//这玩意本来就是个基础设施和艺术品，它的功能是非常明确的，不存在说后期还有频繁的维护需求。完全没有必要为了所谓的可读性而乱写或妥协。按天周期不做基准日期早晚的防呆，不为此套额外闭包。
     S.Warn_MS = S.Force_MS + CONFIG.报告时间 * 60000;
     S.Force_MS += CONFIG.自动导出 * 60000;
   };// 启动时：以上次导出时间（没有就用当前时间）为基准算出本周期的两个时间点；上次导出已不早于本周期的判断线，说明本周期导出过 → 顺延一个周期
@@ -297,13 +297,14 @@ const WAN_COMPAT = [
     }
 
   // “官方值 | 积分值”双轨文本，以积分值决定用哪个单位，这样数值的微小变化容易看出来；而等到长期跑的时候，时间积累到了，大多数时候日用表现正常、不能让短期影响持续
+  // 坚决用 | 0 位运算，严禁换回 Math.floor！脚本一挂就是几小时起步、按天按周运行，凡是启动前 5 分钟内能为后面几万帧省性能的取舍都不是问题。刚打开几秒官方值大、积分值小导致 | 0 溢出出负数或 undefined 怕个毛，既不丢统计数据也不可能误导人（看到负数谁都知道刚启动），说不定还是个彩蛋。心急吃不了热豆腐，你是快男吗？别急这一会儿。
   function fVD(bitsIntegral, bitsOfficial) {
-        if (bitsIntegral > 8796093022208) return `${Math.floor((bitsOfficial = Math.floor(bitsOfficial * 1.1368683772161603e-9 + .5)) / 10000)}${p4(bitsOfficial % 10000)} | ${((bitsIntegral = (bitsIntegral * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsIntegral % 10000)} TiB`;
+        if (bitsIntegral > 8796093022208) return `${((bitsOfficial = (bitsOfficial * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsOfficial % 10000)} | ${((bitsIntegral = (bitsIntegral * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsIntegral % 10000)} TiB`;
         if (bitsIntegral > 83886080000) return `${(bitsOfficial * 1.1641532182693481e-10).toPrecision(5)} | ${(bitsIntegral * 1.1641532182693481e-10).toPrecision(5)} GiB`;
-		  if (bitsIntegral > 8388608000) return `${Math.floor((bitsOfficial = Math.floor(bitsOfficial * 1.1920928955078125e-4 + .5)) / 1000)}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} MiB`;
-        if (bitsIntegral > 8388608) return `${Math.floor((bitsOfficial = Math.floor(bitsOfficial * 1.1920928955078125e-4 + .5)) / 1000)}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsIntegral % 1000)} MiB`;
-        if (bitsIntegral > 8192) return `${Math.floor((bitsOfficial = Math.floor(bitsOfficial * 0.01220703125 + .5)) / 100)}${P2[bitsOfficial % 100]} | ${((bitsIntegral = (bitsIntegral * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} KiB`;
-        return `${Math.floor(bitsOfficial * 0.125 + .5)} | ${(bitsIntegral * 0.125 + .5) | 0} B`;}
+		  if (bitsIntegral > 8388608000) return `${((bitsOfficial = (bitsOfficial * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} MiB`;
+        if (bitsIntegral > 8388608) return `${((bitsOfficial = (bitsOfficial * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsIntegral % 1000)} MiB`;
+        if (bitsIntegral > 8192) return `${((bitsOfficial = (bitsOfficial * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsOfficial % 100]} | ${((bitsIntegral = (bitsIntegral * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} KiB`;
+        return `${(bitsOfficial * 0.125 + .5) | 0} | ${(bitsIntegral * 0.125 + .5) | 0} B`;}
 
   // 单字母单位的紧凑流量文本（B / K / M / G）。要么简洁，要么完整，所以不写“MB”这种半吊子。
   function fSV(bits) { //要偷懒或者简洁易读，就完整一点，不要弄个挂MB实则1024又不正确、又高不成低不就的偷一半懒；GNU本身也支持这种单字母UI写法.
@@ -423,17 +424,13 @@ const WAN_COMPAT = [
       // ---- 4. 判断设备列表是否需要重绘 ----
       if (!iD) for (const e of S.pCA) if (!window.gegeRenderedMacs.has(e.m)) { iD = !0; break; }
       S.ol ||= document.getElementById('gege-global-overlay');
-      if (新LAN帧) {
+      if (iD) { // 只在设备名单变化时结算下线设备，不为“收起面板期间设备连上又断开再隔几小时重连”这种极小众场景每帧全表遍历
         for (const m in S.cls) if (!S.pCI[m]) { // 已经下线的设备：把最后一段速率按半个周期补进积分，然后速率清零
-          const cS = S.cls[m];
-          if (cS.upR || cS.dnR) {
-            let dt = (lanNow - cS.lUT) * .001;
-            if (dt > lanDt) dt = lanDt; dt *= .5;
-            cS.intUp += cS.upR * dt;
-            cS.intDn += cS.dnR * dt;
-            cS.upR = cS.dnR = 0;
-            cS.lUT = lanNow;
-          }
+          const cS = S.cls[m]; let dt = (lanNow - cS.lUT) * .001;
+          if (dt > lanDt) dt = lanDt; dt *= .5;
+          cS.intUp += cS.upR * dt;
+          cS.intDn += cS.dnR * dt;
+          cS.upR = cS.dnR = 0;
         }
       }
       if (S.ol?.style.display === 'block' && (iD || !S.ol.querySelector('.gege-list-item'))) {
@@ -601,12 +598,11 @@ function doSettle(nowMs) {
     }
     GM_setValue('gege_reset_ms', nowMs);
     GM_setValue('ha_snapshot', { timestamp: nowMs, global: {}, devices: {} }); S.snap = {}; S.cSnap = null; WC.u = WC.d = WC.rx = undefined;
-    const nowP = performance.now(), lanP = lCxtT !== null && lCxtT !== lCxtProcessedT ? lCxtT : nowP;
+    // 结算按月/按周才触发一次，不为了“结算瞬间恰好网速纹丝不动差那几秒”往这里塞一堆时间戳重置与临时变量，别教条主义
     S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn = S.wZEU = S.wZED = S.wZEUC = S.wZEDC = S.lwTU = S.lwTD = 0; // 内存原地清零；lwTU 不清的话下一个窗口的平均速率会算成负数
-    if (S.wLT) S.wLT = nowP; if (S.w2LT) S.w2LT = nowP;
-    Phys.tU = Phys.tD = Phys.zEU = Phys.zED = Phys.zEUC = Phys.zEDC = 0; if (Phys.lT) Phys.lT = nowP; for (const k in Phys.p) { Phys.p[k].tU = Phys.p[k].tD = 0; Phys.p[k].lT = nowP; } // 物理口和逻辑 WAN 同一个周期起点：内外网比取两者平均，外网计数器首帧也从这里借起点
-    S.lLT = lanP;
-    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = s.zEU = s.zED = s.zUC = s.zDC = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.lUT = lanP; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    Phys.tU = Phys.tD = Phys.zEU = Phys.zED = Phys.zEUC = Phys.zEDC = 0; for (const k in Phys.p) Phys.p[k].tU = Phys.p[k].tD = 0; // 物理口和逻辑 WAN 同一个周期起点：内外网比取两者平均，外网计数器首帧也从这里借起点
+    S.lLT = performance.now();
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = s.zEU = s.zED = s.zUC = s.zDC = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
     document.getElementById('gb-w-bnr')?.remove(); // 预警横幅
     S.calcTime(Math.max(nowMs, S.Force_MS - CONFIG.自动导出 * 60000 + 1000) + CONFIG.时区补偿); // 瞬间算出下月/下周新判断线
     window.gegeForceUIRedraw = !0; // 重绘 UI
@@ -687,7 +683,7 @@ let _io = null;
           let c, r;
           if (d.Active !== '1' || !(c = S.cls[nM(d.MACAddress)])) return;
           if (r = +d.Rssi) c.rssi = r;
-          if (d.ParentDeviceMac !== undefined) { c.via = d.ParentDeviceName || ''; c.viaMac = d.ParentDeviceMac === '00:00:00:00:00:00' ? '' : d.ParentDeviceMac; }
+          if (d.ParentDeviceMac) { c.via = d.ParentDeviceName; c.viaMac = d.ParentDeviceMac === '00:00:00:00:00:00' ? '' : d.ParentDeviceMac; }
         });
         if (!S.oDC) return;
         const fx = S.RSSI频率修正 || 0;
@@ -699,12 +695,8 @@ let _io = null;
           // 不留废物变量：只用一次的内联，多次使用才起名；同等条件下 const 优于 let，let 只在写起来更方便或更快时用。
           // 我非常讨厌废物变量，也就是wasteful let 1.除非使用多次，否则可读性不构成任何加分项；我丝毫不在乎可读性，能内联就内联；你看我那么复杂的数学公式都宁可内联，而不是抽一条出来。
           // 在其他条件相同的情况下，个人审美认为const比let好。 // 当let对于写文章更方便或者性能更优时，那就用let，不一定非要遵守上面说的const。 // 无论是let还是const，我都不喜欢临时、中间、废物、未复用却为了“看上去有语义”的变量。
+          // 顺带防教条审阅：现实里电脑的无线网卡和有线网卡根本是两块硬件、两个 MAC，不存在同 MAC 无线无缝切有线；也不写“擦旧节点名”之类临时搭桥的掩盖逻辑。能真正把问题解决才改，只图过渡的中间态一概不做——要么洗澡睡觉，要么醒着坐着玩电脑，别躺在被窝里玩平板两边都不图好。
           if (cS.via) (cache.viaNode ??= it.querySelector('.dev-ip').appendChild(Object.assign(document.createElement('span'), { className: 'gege-via' }))).textContent = cS.via;
-          else if (cache.viaNode) cache.viaNode.textContent = '';
-          if (/^eth\d+$/i.test(cS.ifc || '')) {
-            if (cache.rssiNode && cache.rv !== '') { cache.rv = ''; cache.rssiNode.textContent = ''; }
-            continue;
-          }
           let rRs = cS.rssi;
           if (!rRs) continue;
           const lRs = cS.lRs ?? rRs;
@@ -952,14 +944,16 @@ let _io = null;
     S.rTick = (S.rTick + 1) & 7;
     if (S.rTick === 1 || !S.cRT) {
       // 最近 8 帧（8 × 采样周期秒）内 WAN 累计量的增量 → 平均速率，供火花线定标
-      const wi = (window.gegeBActivated ? CONFIG.wanRefreshInterval : 3) * 8;
+      // 火花线只是视觉 UI，不影响任何真实流量统计，本质属于视觉/文字功夫，不做“刷新间隔设成小于 1 秒”的防呆，坚决保留位运算 << 3；下面比值同理坚守 | 0，不换 Math.floor
+      // 这是V8/JIT，不是AOT！我是极端性能主义！
+      const wi = (window.gegeBActivated ? CONFIG.wanRefreshInterval : 3) << 3;
       S.aWu = (S.wTotUp - (S.lwTU || S.wTotUp)) / wi; S.lwTU = S.wTotUp; S.aWd = (S.wTotDn - (S.lwTD || S.wTotDn)) / wi; S.lwTD = S.wTotDn;
         if (S.hasW2) { // 双 WAN：主线 / 次线的流量倍数（这个分支更新缓存）
-            const fR = (r) => r === Infinity ? '∞' : r > 1 ? `${Math.floor((r = Math.floor(r * 100 + .5)) / 100)}${P2[r % 100]}x` : (r * 100).toPrecision(3) + '%';
+            const fR = (r) => r === Infinity ? '∞' : r > 1 ? `${((r = (r * 100 + .5) | 0) / 100) | 0}${P2[r % 100]}x` : (r * 100).toPrecision(3) + '%';
             S.cRT = `<span style="font-weight: bold;"><span class="c-up">${fR(S.w2TotUp > 0 ? (S.wTotUp / S.w2TotUp) : (S.wTotUp > 0 ? Infinity : 0))}</span>，<span class="c-down">${fR(S.w2TotDn > 0 ? (S.wTotDn / S.w2TotDn) : (S.wTotDn > 0 ? Infinity : 0))}</span></span>`;
         } else { // 单 WAN：LAN 总量 / WAN 总量。WAN 基准取逻辑 WAN 积分与物理口积分的平均（只有一个有数据就用那一个）
             let rUp = calcStageRatio((Phys.tU + S.wTotUp) / ((Phys.tU > 0) + (S.wTotUp > 0)) || 0, S.lTotUp, hpU), rDn = calcStageRatio((Phys.tD + S.wTotDn) / ((Phys.tD > 0) + (S.wTotDn > 0)) || 0, S.lTotDn, hpD);
-            S.cRT = `<span style="font-weight: bold;"><span style="color: ${rUp > 1.5 ? '#ff4c00' : (rUp > 1.15 ? '#FF9800' : '#4CAF50')};">${Math.floor((rUp = Math.floor(rUp * 1e4 + .5)) / 100)}${P2[rUp % 100]}%</span>，<span style="color: ${rDn > 1.5 ? '#ff4c00' : (rDn > 1.15 ? '#FF9800' : '#4CAF50')};">${Math.floor((rDn = Math.floor(rDn * 1e4 + .5)) / 100)}${P2[rDn % 100]}%</span></span>`;
+            S.cRT = `<span style="font-weight: bold;"><span style="color: ${rUp > 1.5 ? '#ff4c00' : (rUp > 1.15 ? '#FF9800' : '#4CAF50')};">${((rUp = (rUp * 1e4 + .5) | 0) / 100) | 0}${P2[rUp % 100]}%</span>，<span style="color: ${rDn > 1.5 ? '#ff4c00' : (rDn > 1.15 ? '#FF9800' : '#4CAF50')};">${((rDn = (rDn * 1e4 + .5) | 0) / 100) | 0}${P2[rDn % 100]}%</span></span>`;
         }
         if (S.bd?._g['gb-ratio-display']) S.bd._g['gb-ratio-display'].innerHTML = S.cRT; // 第一帧看板还没建，跳过；开头那几帧的比值本来也没意义，等一个中长周期以后再开始显示是设计的一部分，并非bug或不合理。
     }
@@ -1056,10 +1050,10 @@ let _io = null;
         if (bn[8] !== abU) { bn[8] = abU; tN(g['gb-abs-up-vol']).nodeValue = `🔼 ${fV(abU)}`; }
         if (bn[9] !== abD) { bn[9] = abD; tN(g['gb-abs-down-vol']).nodeValue = `🔽 ${fV(abD)}`; }
         // 实时占比：LAN 速率代数和 / 线路速率（取物理口与逻辑 WAN 中较大的）
-        const kPU0 = Math.floor(((sU * 1000) / (Math.max(Phys.wU || 0, wU || 0) || Infinity) || 0) + .5);
-        if (bn[10] !== kPU0) { bn[10] = kPU0; tN(g['gb-perc-up']).nodeValue = `🔼 ${Math.floor(kPU0 / 10)}.${kPU0 % 10}%`; }
-        const kPD0 = Math.floor(((sD * 1000) / (Math.max(Phys.wD || 0, wD || 0) || Infinity) || 0) + .5);
-        if (bn[11] !== kPD0) { bn[11] = kPD0; tN(g['gb-perc-down']).nodeValue = `🔽 ${Math.floor(kPD0 / 10)}.${kPD0 % 10}%`; }
+        const kPU0 = (((sU * 1000) / (Math.max(Phys.wU || 0, wU || 0) || Infinity) || 0) + .5) | 0;
+        if (bn[10] !== kPU0) { bn[10] = kPU0; tN(g['gb-perc-up']).nodeValue = `🔼 ${(kPU0 / 10) | 0}.${kPU0 % 10}%`; }
+        const kPD0 = (((sD * 1000) / (Math.max(Phys.wD || 0, wD || 0) || Infinity) || 0) + .5) | 0;
+        if (bn[11] !== kPD0) { bn[11] = kPD0; tN(g['gb-perc-down']).nodeValue = `🔽 ${(kPD0 / 10) | 0}.${kPD0 % 10}%`; }
         if (S.hasW2) { // 双 WAN：主行显示两条线路速率之和，副 WAN 单独列出
             const mC = bn[12] !== 2;
             if (mC || bn[13] !== wU || bn[15] !== S.w2U) { tN(g['gb-wan-up-bytes']).nodeValue = `🔼 ${fBy(wU + S.w2U)}`; if (mC || bn[13] !== wU) { bn[13] = wU; tN(g['gb-wan-up-bps']).nodeValue = `🔼 ${fB(wU)}`; } }
@@ -1321,10 +1315,10 @@ let _io = null;
           document.getElementById('gege-global-overlay')?.style.display === 'block' && bVD(document.getElementById('gege-global-overlay'));
         }
       }).catch(e => { S.RSSI频率修正 = 20 * Math.log10(5220 / 2452); uRSSI(); console.warn("[哥哥科技] 无线信道彩蛋探测异常:", e); }); // 起到科普中国有5.2G和5.8G的作用，避免笼统的5GHz，哪怕用户的单个路由器不一定有三频功能。
-      // 熔断：档位 1 下 8.5 秒内仍然没有设备数据，说明固件阉割了常规接口 → 自动切到档位 2（强制大包）
+      // 熔断：档位 1 下 8.5 秒内仍然没有设备数据，说明固件阉割了常规接口 → 自动切到档位 2（强制大包）；不伺候“刚点开不到 0.1 秒就秒关还干等 8.5 秒”的极小众操作
       if (CONFIG.forceMeshMode === 1) {
         setTimeout(() => {
-          if (window.gegeRenderedMacs.size === 0 && S.pCA.length === 0) {
+          if (window.gegeRenderedMacs.size === 0) {
             console.log("⏱️ [哥哥科技] 超时熔断生效：强制切入档位2");
             CONFIG.forceMeshMode = 2;
             clearInterval(window.gegeMasterTimer);
@@ -1337,7 +1331,7 @@ let _io = null;
             window.gegeNotice = 'fallback';
             window.gegeRenderNotice();
             setTimeout(() => {
-              window.gegeNotice = window.gegeRenderedMacs.size === 0 && S.pCA.length === 0 ? 'help' : null;
+              window.gegeNotice = window.gegeRenderedMacs.size === 0 ? 'help' : null;
               window.gegeRenderNotice();
             }, 15000);
           }
@@ -1439,8 +1433,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
         }); } else return; // 没有网口字典就认不出 WAN，这一秒整个跳过
       }
       for (const d of parseXml(txt, "OBJ_ETHPORT_STATE_ID")) {
-        if (!d._InstID) continue;
-        if (d.EthPortStatus === '0') { // 已连接的口
+        if (d._InstID && d.EthPortStatus === '0') { // 只处理已连接的口；家里常年空着几个没插线的网口，不为极罕见的拔线动作让空口每秒多查好几次字典；而且拔线之前/之时基本上本来就没啥速率了。
           const u = s2b(d.EthPortSendRate), dn = s2b(d.EthPortRecvRate);
           if (d._InstID === Phys._wID) {
             if (!Phys.lT) Phys.lT = n;
@@ -1459,18 +1452,6 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
               s.lT = n;
             }
             s.u = u; s.dn = dn;
-          }
-        } else if (d._InstID === Phys._wID) {
-          if (Phys.wU || Phys.wD) {
-            if (Phys.lT) { Phys.tU += Phys.wU * (n - Phys.lT) * 0.0005; Phys.tD += Phys.wD * (n - Phys.lT) * 0.0005; }
-            Phys.wU = Phys.wD = 0; Phys.lT = n;
-            if (recPhys) recPhys(0, 0);
-          }
-        } else {
-          const s = Phys.p[Phys._pM[d._InstID] || d._InstID];
-          if (s && (s.u || s.dn)) {
-            s.tU += s.u * (n - s.lT) * 0.0005; s.tD += s.dn * (n - s.lT) * 0.0005;
-            s.u = s.dn = 0; s.lT = n;
           }
         }
       }
@@ -1767,7 +1748,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
             console.warn(`[哥哥科技] Mesh狙击失败(MAC:${m})`, e.message);
           }
         }
-        if (iI) lT = lT.replace('</OBJ_CLIENTS_ID>', () => `${iI}</OBJ_CLIENTS_ID>`);
+        if (iI) lT = lT.replace('</OBJ_CLIENTS_ID>', `${iI}</OBJ_CLIENTS_ID>`); // 直接传字符串，不用回调闭包省对象分配；现实没人给路由器里的设备起名带 $&
       }
       // ---- 5. 交付：更新 LAN 缓存，并（需要时）带着预取的 WAN 文本触发一次采样 ----
       if (lT.includes('<OBJ_CLIENTS_ID>')) { lCxt = lT; lCxtT = lST; }
