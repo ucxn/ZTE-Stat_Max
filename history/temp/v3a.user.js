@@ -389,4 +389,3 @@
     }, 2000);
 
     window.addEventListener('load', () => setTimeout(refreshSpeedData, 500));
-

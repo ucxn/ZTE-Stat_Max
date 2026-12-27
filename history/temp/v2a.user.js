@@ -258,5 +258,3 @@
     window.addEventListener('load', () => setTimeout(refreshSpeedData, 500));
 
 })();
-
-

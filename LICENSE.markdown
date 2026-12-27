@@ -11,14 +11,15 @@ Required Notice: https://github.com/ucxn/ZTE-Stat_Max
 ---
 所有的“许可证”不以名称定义、请勿自行推断，法律效力以仓库中的实际 `License` 文件为准。<br>No "license" here is defined by its name; please do not infer its terms from the name. Legal effect is determined by the actual 'License' files in this repository.
 
-您可以收取通常范围内交易双方认为合理的、与本程序没有直接或间接关联的技术服务费，例如帮助用户上门安装路由器时附赠增值服务，但不得以哥哥科技的字号宣传；<br>服务原则上应当以含有明确物理成本的线下服务为主，但不得以附带安装调试该脚本为由收取任何附加费用；<br>切勿以该程序的取得、复制、下载方式、配置、调试、更新、维护为对价；<br>在线平台以辅助安装、调试、排错之类的收取维护费用若超合理限度，视为实质上为了掩盖倒卖该软件的本质。
+本软件欢迎用于各类商业场景，只要哥哥科技的名字还在。至于软件本身的转卖，参照 SIL Open Font License 1.1 的通常理解即可。本段不减损任何署名义务。<br>
+Commercial use of every kind is welcome, as long as the name 哥哥科技 stays. As for reselling the software itself, follow how the SIL Open Font License 1.1 is commonly understood. Nothing in this paragraph reduces any attribution obligation.
 
 最简单的合规方式是直接分享官方GitHub或B站链接，否则在任何情况下，您有义务保证所有、包括但不限于显式或潜在的署名，且任何形式或意义上的名字，严格地完全不会被 *移除、篡改或者误导性呈现*。
 
 The simplest way is to share the official GitHub or Bilibili link directly. Otherwise, in every case you are obliged to ensure that every attribution, including without limitation explicit or embedded ones, and every name in any form or sense, is strictly and completely never *removed, altered, or misleadingly presented*.
 
-总之无论如何、任何情况下均严格禁止移除任何作者的任何名字；否则若将本软件本身源码或可执行产物打包倒卖，或作为售卖的商品的赠品则罪加一等（最不能接受的是移除“哥哥”和名字，任何情况下均不可弱化署名）。<br>
-In short, removing any name of any author is strictly prohibited in all circumstances. If, on top of that, the software itself, in source-code or executable form, is packaged and resold, or given away as a gift with goods offered for sale, the offence is all the more serious. (The least acceptable thing of all is removing 哥哥's name; the attribution may never be weakened under any circumstances.)
+总之无论如何、任何情况下均严格禁止移除任何作者的任何名字（最不能接受的是移除“哥哥”的名字，任何情况下均不可弱化署名）。<br>
+In short, removing any name of any author is strictly prohibited in all circumstances. (The least acceptable thing of all is removing 哥哥's name; the attribution may never be weakened under any circumstances.)
 
 **中兴公司** 可以自行、先行、直接集成该程序，但是必须保留署名；署名具体的方式可以商榷，我或将对 ZTE 官方提供更加合理的许可。
 
@@ -51,7 +52,8 @@ In SPDX notation:
 - Supplement File: [`suppfile.txt`](./LICENSE/suppfile.txt)<br><br>
 - Sustainable Use License 1.0: [`SUL-1.0.md`](./LICENSE/SUL-1.0.md)
 - 哥哥科技显著署名附加条款: [`BroTech Prominent Attribution Terms`](#brotech-prominent-attribution-terms)
-- Broware PBY-Attribution License 1.0: [`BR-PBY-1.0.md`](./LICENSE/BR-PBY-1.0.md)
+- Broware PBY-Attribution License 1.0: [`BR-PBY-1.0.md`](./LICENSE/BR-PBY-1.0.md)<br><br>
+- 再分发说明 / Redistribution Notes: [`REDISTRIBUTION.md`](./REDISTRIBUTION.md)
 
 针对开发使用的工程快速*参考* 指南：[Abstract of key rules for developers](/LICENSE/Readme.md)
 

@@ -101,3 +101,11 @@ Even with the seemingly strict AGPL, you can still build one yourself under your
 Just like the Tualatin-Bar (图拉丁吧) Toolbox or various network diagnostic tool collections, I suggest integrating my program as-is, with no deep interaction with your program's main functionality.
 
 **On data exchange.** This program's exports (such as CSV files) may be handed to your program to read. Files, pipes, and command-line arguments are the usual ways independent programs communicate with each other. The exported data belongs to the user and contains none of this program's code. File-level data exchange is communication at arm's length, and it does not amount to "merging into a larger program" (a "combined work", i.e., a derivative work) in the GPL's sense. The boundary is the depth of the exchange: if the two sides exchange complex internal data structures and are so tightly coupled that they look like two parts of one program, they may be treated as one larger program, and then we are back at Point 1.
+
+
+## 收费与服务
+
+您可以收取通常范围内交易双方认为合理的、与本程序没有直接或间接关联的技术服务费，例如帮助用户上门安装路由器时附赠增值服务，但不得以哥哥科技的字号宣传；<br>服务原则上应当以含有明确物理成本的线下服务为主，但不得以附带安装调试该脚本为由收取任何附加费用；<br>切勿以该程序的取得、复制、下载方式、配置、调试、更新、维护为对价；<br>在线平台以辅助安装、调试、排错之类的收取维护费用若超合理限度，视为实质上为了掩盖倒卖该软件的本质。
+
+转卖事小，署名事大；删了署名还拿去卖的，罪加一等。<br>
+Reselling in itself is no big deal; stripping the attribution and then selling it is what makes it all the more serious.

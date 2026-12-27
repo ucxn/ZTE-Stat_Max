@@ -1635,7 +1635,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       b.innerHTML = '<div style="font-weight:bold;font-size:14px;margin-bottom:6px;">🧭 未能获取到设备数据，请按你的设备类型选择：</div>'
         + '<div>• 如果您的路由器是<b>中兴在售的家用路由器</b>，您可以联系开发者排查原因：使用 Chrome 浏览器的 <b>F12 → 网络（Network）</b> 抓包发给我适配，或者直接私下协助。</div>'
         + '<div>• 如果您使用的是<b>运营商定制路由器</b>，适配起来通常比较简单，只需要发送抓包文件，走完路由器后台各界面流程。</div>'
-		    + '<div>• 如果您在电脑上使用正常，却无法在 Android 手机上使用，请下载收录本文的阅读器，另用<a href="https://github.com/ucxn/ZTE-Stat_Max#问题排查" target="_blank" rel="noopener" style="color:#0059fa;font-weight:bold;text-decoration:none;"><b>App</b>并查看</a>相应下载说明。</div>'  
+		    + '<div>• 如果您在电脑上使用正常，却无法在 Android 手机上使用，请下载收录本文的阅读器，另用<a href="https://github.com/ucxn/ZTE-Stat_Max?tab=readme-ov-file#-问题排查" target="_blank" rel="noopener" style="color:#0059fa;font-weight:bold;text-decoration:none;"><b>App</b>并查看</a>相应下载说明。</div>'  
         + '<div>• 如果您使用的是<b>光猫之类的非消费级路由器</b>，您可以尝试打开 <a href="https://github.com/ucxn/Bro-Stat/blob/main/.github/Install.md" target="_blank" rel="noopener" style="color:#0059fa;font-weight:bold;text-decoration:none;">Bro-Stat 项目</a>，安装其兼容版本。</div>'
         + '<div>• 若兼容版本安装以后仍然无效，请联系开发者，并使用<b>视频/屏幕连线</b>的方式进行协助。</div>';
     }

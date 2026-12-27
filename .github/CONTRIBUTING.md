@@ -25,8 +25,8 @@ Thank you for contributing to ZTE-Stat_Max.
 **"贡献"** 指你有意提交给本项目的任何代码、文档、翻译、配置、图片或其他内容，包括通过 PR、Issue、补丁或其他方式提交的内容。
 **"Contribution"** means any code, documentation, translation, configuration, image, or other material you intentionally submit to the Project, by pull request, issue, patch, or any other means.
 
-**"项目许可"** 指本项目仓库中公布的许可条款及其附加条款、补充文件（包括其中的显著署名条款与非竞争条款），以及它们的后续版本、更名版本或替代版本，详见 [LICENSE](LICENSE.markdown)。
-**"Project License"** means the license terms published in the Project repository, together with their additional terms and supplementary files (including the prominent attribution and noncompete terms), and any later, renamed, or replacement version of them. See [LICENSE](LICENSE.markdown).
+**"项目许可"** 指本项目仓库中公布的许可条款及其附加条款、补充文件（包括其中的显著署名条款与非竞争条款），以及它们的后续版本、更名版本或替代版本，详见 [LICENSE](/LICENSE.markdown)。
+**"Project License"** means the license terms published in the Project repository, together with their additional terms and supplementary files (including the prominent attribution and noncompete terms), and any later, renamed, or replacement version of them. See [LICENSE](/LICENSE.markdown).
 
 **"你"** 指提交贡献的个人或实体。若代表雇主或组织提交，你确认已获得其充分授权。\
 **"You"** means the individual or entity submitting a Contribution. If you submit on behalf of an employer or organization, you confirm you are duly authorized to do so.
