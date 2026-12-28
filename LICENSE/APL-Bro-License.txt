@@ -246,12 +246,28 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	Curing a breach shall not automatically reinstate any terminated rights under this License; reinstatement requires the Initial Contributor's express written consent. Neither termination nor cure
 	shall release the Recipient from liability for any breach occurring before such termination or cure.
 
-    7.4. Upon termination of this License by or with respect to a particular Recipient for any reason, all rights granted hereunder and under any other License to that Recipient shall terminate. 
-		However, all sublicenses to the Licensed Work which were previously properly granted by such Recipient under a copy of this License (in each case, an "Other License" and in 
-		plural, "Other Licenses") shall survive any such termination of this License, including without limitation the rights and obligations under such Other Licenses as set out in 
-		their respective Sections 2, 3, 4, 5, 6, 7 and 8, mutatis mutandis, for so long as the respective sublicensees (i.e. other Recipients) remain in compliance with the terms of the 
-		copy of this License under which such sublicensees received rights to the Licensed Work. Any termination of such Other Licenses shall be pursuant to their respective Section 7, 
-		mutatis mutandis. Provisions which, by their nature, must remain in effect beyond the termination of this License shall survive.
+    7.4. Upon termination of this License by or with respect to a particular Recipient for any reason, all rights granted hereunder and under any other License to that Recipient shall terminate.
+	However, all sublicenses to the Licensed Work which were previously properly granted by such Recipient under a copy of this License (in each case, an "Other License" and in
+	plural, "Other Licenses") shall survive any such termination of this License, including without limitation the rights and obligations under such Other Licenses as set out in
+	their respective Sections 2 through 10 (including without limitation the Attribution Requirements in Sections 3.10, 3.11, and 10.2) and Exhibit A, mutatis mutandis, for so long
+	as the respective sublicensees (i.e. other Recipients) remain in full compliance with the terms of the copy of this License under which such sublicensees received rights to the
+	Licensed Work. Any termination of such Other Licenses shall be pursuant to their respective Section 7, mutatis mutandis. Provisions which, by their nature, must remain in effect
+	beyond the termination of this License shall survive.
+
+	Notwithstanding anything to the contrary in this Section 7.4, no survival of rights or Other Licenses shall apply to any copy, derivative work, distribution, or purported grant
+	that fails to strictly comply with the Attribution Requirements (Sections 3.10, 3.11, and 10.2) or that otherwise operates to circumvent termination under Section 7, regardless
+	of who made the omission or alteration, who distributed the copy, or whether any downstream Recipient had prior knowledge of the original attribution. Any such non-compliant copy
+    or purported grant is strictly outside the scope of this License and shall be deemed never to have been "properly granted" ab initio under this Section 7.4. Without limiting the
+	generality of the foregoing, no survival of rights or Other Licenses shall apply to:
+    (a) any copy, derivative work, or distribution that omits, removes, obscures, weakens, or otherwise fails to strictly maintain all required prominent attribution under Sections
+	3.10, 3.11, and 10.2;
+	(b) any downstream Recipient or sublicensee with respect to any copy lacking compliant prominent attribution that it receives, holds, uses, or redistributes, regardless of whether
+	such party claims to have obtained it in already-modified form or without prior knowledge of the original attribution; upon becoming aware or receiving notice of the missing or
+	non-compliant attribution, such party must immediately cease all use, reproduction, and distribution of the non-compliant copy (or, solely if such party is not itself a
+    terminated or complicit party, immediately restore full compliant prominent attribution prior to any further use or distribution), provided that neither prior lack of knowledge
+    nor subsequent restoration shall retroactively validate any non-compliant copy or cure any breach or termination; or
+	(c) any sublicensee or downstream Recipient that is controlled by, controls, is under common control with, acts in concert or collusion with, or is substantially the same Person as a terminated Recipient.
+
     7.5. Upon any termination of this License by or with respect to a particular Recipient, Sections 3.10, 3.11, 4.1, 4.2, 6.1, 6.2, 7.3, 7.4, 7.5, 8.1, 8.2, 9, 10.1, 10.2, 10.4, 10.5, and 10.8,
 	    together with all continuing attribution obligations on any existing or previously distributed copies and derivatives, shall expressly survive such termination.
 
