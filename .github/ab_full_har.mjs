@@ -3,13 +3,16 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // 对两个脚本版本执行多轮交替全链路压测（抗后台软件抖动）
-// 用法：node .github/ab_full_har.mjs <router.har|pools.json> <before.user.js> <after.user.js> [rounds=7]
+// 用法：node .github/ab_full_har.mjs [router.har|pools.json] <before.user.js> <after.user.js> [rounds=7]
 
 const __dir = path.dirname(fileURLToPath(import.meta.url));
 const profiler = path.join(__dir, 'profile_real_har.mjs');
-const [harPath, beforePath, afterPath, roundsArg] = process.argv.slice(2);
+const defaultPool = path.join(__dir, 'zte_har_sanitized_pools.json');
+const args = process.argv.slice(2);
+const useDefault = args[0] && /\.user\.js$/i.test(args[0]);
+const [harPath, beforePath, afterPath, roundsArg] = useDefault ? [defaultPool, args[0], args[1], args[2]] : args;
 if (!harPath || !beforePath || !afterPath) {
-  console.error('用法：node .github/ab_full_har.mjs <router.har|pools.json> <before.user.js> <after.user.js> [rounds=7]');
+  console.error('用法：node .github/ab_full_har.mjs [router.har|pools.json] <before.user.js> <after.user.js> [rounds=7]');
   process.exit(1);
 }
 const rounds = Math.max(1, parseInt(roundsArg || '7', 10) || 7);

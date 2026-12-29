@@ -44,7 +44,7 @@ You may choose either licensing option.
 
 In SPDX notation:
 
-`SPDX-License-Identifier: LicenseRef-APL-Bro-0.2+ OR (SUL-1.0 WITH AdditionRef-BroTech-Prominent-Attribution-Terms AND BR-PBY-1.0+)`
+`SPDX-License-Identifier: LicenseRef-APL-Bro-0.3+ OR (SUL-1.0 WITH AdditionRef-BroTech-Prominent-Attribution-Terms AND BR-PBY-1.0+)`
 
 许可证名称、SPDX 标识及其他简写仅用于识别。实际授权范围、条件及义务，以本仓库随软件发布的实际许可证文本、补充文件以及本文件中明确纳入的附加条款为准。&emsp;License names, SPDX identifiers, and other short forms are for identification only. The actual scope, conditions, and obligations of the license are determined by the actual license texts and supplement file released with the software in this repository, and by the additional terms expressly incorporated in this file.
 

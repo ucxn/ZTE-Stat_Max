@@ -4,16 +4,19 @@ import vm from 'node:vm';
 import inspector from 'node:inspector';
 import { fileURLToPath } from 'node:url';
 
-// 脱离浏览器回放真实路由器 HAR / 提取池，采集 5000 主周期耗时与 V8 CPU 热点
-// 用法：node .github/profile_real_har.mjs <router.har|pools.json> [scriptPath=new.user.js]
+// 脱离浏览器回放真实路由器 HAR / 脱敏提取池，采集 5000 主周期耗时与 V8 CPU 热点
+// 用法：node .github/profile_real_har.mjs [router.har|pools.json=默认内置脱敏池] [scriptPath=new.user.js]
 
 const __dir = path.dirname(fileURLToPath(import.meta.url));
-const inputPath = process.argv[2] || process.env.ZTE_HAR_PATH;
+const defaultPool = path.join(__dir, 'zte_har_sanitized_pools.json');
+const arg1 = process.argv[2];
+const isScriptArg = arg1 && /\.user\.js$/i.test(arg1);
+const inputPath = (!isScriptArg && arg1) || process.env.ZTE_HAR_PATH || (fs.existsSync(defaultPool) ? defaultPool : '');
 if (!inputPath) {
-  console.error('用法：node .github/profile_real_har.mjs <router.har|pools.json> [scriptPath]');
+  console.error('用法：node .github/profile_real_har.mjs [router.har|pools.json] [scriptPath]');
   process.exit(1);
 }
-const targetFile = process.argv[3] ? path.resolve(process.argv[3]) : path.resolve(__dir, '../new.user.js');
+const targetFile = isScriptArg ? path.resolve(arg1) : (process.argv[3] ? path.resolve(process.argv[3]) : path.resolve(__dir, '../new.user.js'));
 
 function loadPools(filePath) {
   const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -48,6 +51,7 @@ class ClassList {
   constructor(el) { this.el = el; }
   add(...cs) { const s = new Set(this.el.className.split(/\s+/).filter(Boolean)); cs.forEach(c => s.add(c)); this.el.className = [...s].join(' '); }
   remove(...cs) { const s = new Set(this.el.className.split(/\s+/).filter(Boolean)); cs.forEach(c => s.delete(c)); this.el.className = [...s].join(' '); }
+  toggle(c, f) { const on = f === undefined ? !this.contains(c) : !!f; if (on) this.add(c); else this.remove(c); return on; }
   contains(c) { return this.el.className.split(/\s+/).includes(c); }
 }
 const mockCtx2D = {
