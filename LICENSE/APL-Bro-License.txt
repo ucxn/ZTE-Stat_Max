@@ -1,6 +1,6 @@
-ADAPTIVE PUBLIC LICENSE for Bro 0.2
+ADAPTIVE PUBLIC LICENSE for Bro 0.3
 ucxn@outlook.com
-2026-12-03
+2026-12-30 (Effective as of 2027-01-01)
 
 THE LICENSED WORK IS PROVIDED UNDER THE TERMS OF THIS ADAPTIVE PUBLIC LICENSE ("LICENSE"). ANY USE, REPRODUCTION OR DISTRIBUTION OF THE LICENSED WORK CONSTITUTES RECIPIENT'S 
 ACCEPTANCE OF THIS LICENSE AND ITS TERMS, WHETHER OR NOT SUCH RECIPIENT READS THE TERMS OF THIS LICENSE. "LICENSED WORK" AND "RECIPIENT" ARE DEFINED BELOW.
@@ -53,7 +53,29 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 
     1.19. "SUPPLEMENT FILE" means a file distributed with the Licensed Work having a file name "suppfile.txt".
     1.20. "THIRD PARTY" has the meaning assigned in Part 4 of Exhibit A.
-    1.21. "AUTHOR" and "Bro-Tech" each mean the Initial Contributor, who is 哥哥科技; and "THE SOFTWARE" means the Licensed Work.
+    1.21. BRIDGING AND SUPPLEMENTAL DEFINITIONS:
+        (a) "AUTHOR", "Bro-Tech", "BroTech", and first-person references ("I", "ME", "MY") each mean the Initial Contributor, who is 哥哥科技;
+        (b) "YOU" and "YOUR" each refer to the Recipient (including, where applicable, any Distributor or Subsequent Contributor);
+        (c) "SOFTWARE" and "THE SOFTWARE" each mean the Licensed Work (including any portion thereof);
+        (d) "USER SCRIPT" means a computer program or script (such as a ".user.js" file) distributed in human-readable or source form for direct execution or injection by a browser,
+		userscript manager, interpreter, or comparable runtime environment; and
+        (e) "END-USER INTERFACE" (including "END USER INTERFACE", "UI", and "GUI") means any visual, graphical, web, overlay, mobile, terminal, command-line, or host-platform interface,
+		screen, panel, metadata field, or human-facing output surface presented to or accessible by an end user, whether locally or over a network.
+    1.22. "ATTRIBUTION", "ATTRIBUTION INFORMATION", and "ATTRIBUTION REQUIREMENTS":
+        (a) "ATTRIBUTION" means the mandatory, unaltered, prominent, and continuous display in the End-User Interface of the exact Chinese characters 『哥哥科技』—together with any other
+		name, identifier, persona, link, notice, or protected object defined, designated, or placed by the Initial Contributor in the Initial Work, this License, or the Supplement File
+		(including the "ATTRIBUTION INFORMATION" set forth in Part 2 of the Supplement File, subject only to the narrow omissions expressly permitted under Section 10.2(a))—at a degree of
+		visibility, prominence, hierarchy depth, and frequency strictly no lower than in the complete Initial Work as a whole, alongside full retention of all such names and protected
+		objects in Source Code, license notices, and metadata (Latin or English forms such as "BroTech" or "Bro-Tech" being strictly supplementary and never a valid substitute, and
+		Source-Code-only credit where end users cannot see it being strictly deemed non-attribution).
+        (b) "ATTRIBUTION REQUIREMENTS" means, collectively, this Section 1.22 and Sections 2.1(c), 3.6 (proviso), 3.10, 3.11, and 10.2. Strict, continuous, and complete compliance with
+		the Attribution Requirements is an absolute, indivisible condition precedent to every license grant under this License. They impose an AFFIRMATIVE obligation: extracting, adapting,
+		porting, or rewriting in any language ANY portion of the Licensed Work—even a pure backend routine, algorithm, state machine, parser, data structure, or probe that originally
+		contained no End-User Interface and no literal attribution string—strictly obligates the Recipient to actively inject and prominently display 『哥哥科技』 (and any other applicable
+		name or protected object designated by the Initial Contributor) in every End-User Interface (whether local or served over a network/SaaS) that presents, renders, consumes, or is
+		powered in whole or in part by that portion, or, where genuinely no graphical interface of its own exists, in every primary user-facing surface under its control (including CLI
+		output and host-platform integration, device, manufacturer, and panel titles). No architectural partition—whether via Independent Modules, Larger Works, separate frontends,
+		function calls, APIs, IPC, Workers, or microservices—may ever narrow, isolate, or excuse Attribution.
 
 2. LICENSE.
     2.1. COPYRIGHT LICENSE FROM INITIAL AND SUBSEQUENT CONTRIBUTORS.
@@ -66,6 +88,11 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
             (i) reproduce, prepare derivative works of, publicly display, publicly perform, distribute and sublicense the Subsequent Work of such Subsequent Contributor; and
             (ii) reproduce, publicly display, publicly perform, distribute, and sublicense any derivative works (if any) prepared by Recipient;
         in Source Code and Executable form, either with other Modifications, on an unmodified basis, or as part of a Larger Work. 
+
+        (c) Strict, continuous, and complete compliance with the Attribution Requirements is an absolute condition precedent to every grant under this Section 2.1. No license or
+		sublicense under this License ever attaches to, or arises from receiving, any copy, portion, or derivative work from which required Attribution was previously omitted, removed,
+		altered, or weakened; receiving such a non-compliant copy confers no rights whatsoever (whether directly from the Initial Contributor under Section 2.1(a) or by sublicense)
+		unless and until full Attribution matching the complete Initial Work is restored.
 
     2.2. PATENT LICENSE FROM INITIAL AND SUBSEQUENT CONTRIBUTORS.
         (a) This License does not include or grant any patent license whatsoever from the Initial Contributor, Subsequent Contributor, or any Distributor unless, at the time the Initial 
@@ -139,7 +166,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	look for such a notice.
 
     3.5. NO DISTRIBUTION REQUIREMENTS FOR INTERNALLY USED MODIFICATIONS.
-	Subject always to strict compliance with Sections 3.10, 3.11, and 10.2, and notwithstanding Sections 3.2, 3.3 and 3.4, Recipient may, internally within its own corporation or
+	Subject always to strict compliance with the Attribution Requirements (including Sections 1.22, 2.1(c), 3.6, 3.10, 3.11, and 10.2), and notwithstanding Sections 3.2, 3.3 and 3.4, Recipient may, internally within its own corporation or
 	organization use the Licensed Work, including the Initial Work and Subsequent Works, and make Modifications for internal use within Recipient's own corporation or organization
 	(collectively, "INTERNAL USE MODIFICATIONS"). The Recipient shall have no obligation to distribute, in either Source Code or Executable form, any such Internal Use Modifications
 	made by Recipient in the course of such internal use, except where required below in this Section 3.5.
@@ -149,13 +176,18 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	Licensed Work that must thereafter be distributed and made available to third parties in accordance with the terms of Sections 3.1 to 3.4 inclusive.
 
     3.6. INDEPENDENT MODULES.
-    This License shall not apply to Independent Modules of any Initial Contributor, Subsequent Contributor, Distributor or any Recipient, and such Independent Modules may be licensed or made 
-	available under one or more separate license agreements.
+    Except as required below to prevent circumvention of the Attribution Requirements, this License shall not apply to Independent Modules of any Initial Contributor, Subsequent
+	Contributor, Distributor or any Recipient, and such Independent Modules may be licensed or made available under one or more separate license agreements; PROVIDED, HOWEVER, that
+	no architectural separation—whether via Independent Modules, Larger Works, separate frontends, function calls, class references, IPC, RPC, HTTP/network APIs, Web Workers, daemons,
+	or microservices—may ever isolate, partition away, or excuse the Attribution Requirements. Whenever any Independent Module, Larger Work, or external user interface displays,
+	renders, consumes, or exposes to end users any functionality, metrics, state, or output derived in whole or in part from the Licensed Work (or any portion, algorithm, or logic
+	thereof, even if that portion itself is headless and contains no UI or literal attribution text), that user-facing interface must satisfy the Attribution Requirements in full.
 
     3.7. LARGER WORKS.
     Any Distributor or Recipient may create or contribute to a Larger Work by combining any of the Licensed Work with other code not governed by the terms of this License, and may distribute 
 	the Larger Work as one or more products. However, in any such case, Distributor or Recipient (as the case may be) must make sure that the requirements of this License are fulfilled for 
-	the Licensed Work portion of the Larger Work.
+	the Licensed Work portion of the Larger Work, including full compliance with the Attribution Requirements on every user-facing interface powered in whole or in part by the Licensed Work
+	or any portion thereof.
 
     3.8. DESCRIPTION OF DISTRIBUTED MODIFICATIONS.
         (a) Each Subsequent Contributor (expressly excluding the Initial Contributor, who has no obligation under this Section 3.8) must cause each Subsequent Work created or 
@@ -176,21 +208,25 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
     3.9. USE OF DISTRIBUTOR NAME.
     The name of a Distributor may not be used by any other Distributor to endorse or promote the Licensed Work or products derived from the Licensed Work, without prior written permission.
 
-    3.10. RECOGNITION OF INITIAL CONTRIBUTOR.
-        As a significant attribution to the Initial Contributor, in the hope that its promotional value may help justify the time, money and effort invested in writing the Initial Work, the 
-		Initial Contributor may include in Part 2 of the Supplement File a requirement that each time an executable program resulting from the Initial Work or any Subsequent Work, or 
-		a program dependent thereon, is launched or run, a prominent display of the Initial Contributor's attribution information must occur (the "ATTRIBUTION INFORMATION").
+    3.10. RECOGNITION OF INITIAL CONTRIBUTOR AND AFFIRMATIVE ATTRIBUTION.
+        As a vital attribution to the Initial Contributor, whenever the Licensed Work—or any portion, algorithm, state machine, parser, data structure, or logic extracted, adapted,
+		or translated therefrom—is executed, invoked, hosted over a network/SaaS, or integrated into any software or service (whether or not the extracted portion originally contained
+		any user interface or literal attribution string), Recipient MUST affirmatively include and prominently display the Initial Contributor's attribution (including 『哥哥科技』 and
+		the Attribution Information in Part 2 of the Supplement File, subject only to the permitted omissions in Section 10.2(a)) throughout the active end-user interface.
 
-		The Attribution Information must be prominently displayed in the end-user interface (the elements that may be omitted are governed by Section 10.2(a)); attribution in the Source Code
-		is never valid in substitution for prominent display in the end-user interface and does not satisfy the attribution obligation, provided, however, that any attribution already existing
-		in the Source Code must not be deleted or altered. The intent is to provide for PROMINENT attribution.
+		The Attribution Information must be prominently and continuously displayed in the end-user interface (whether local or remotely accessed over a network); attribution in the
+		Source Code alone is never valid in substitution for prominent display in the end-user interface and is deemed non-attribution, provided, however, that any attribution already
+		existing in the Source Code must not be deleted or altered. Where a resulting work or integration genuinely provides no graphical user interface of its own (such as a CLI tool,
+		headless exporter, API, or plugin/integration for a host platform like Home Assistant or Grafana), 『哥哥科技』 must be prominently displayed in every primary user-facing surface
+		under its control, including terminal/help banners, integration/device/entity/panel titles and manufacturer metadata rendered by the host platform, and primary documentation.
+		The intent is to provide for mandatory, non-circumventable PROMINENT attribution.
 
     3.11. For greater certainty, 
 	    Any occurrence of 「哥哥科技」 or 「哥哥」 or 「明明不远」, and any occurrence matching the pattern /\bBro(?:ther)?(?:[\W_]*?Tech)?(?![A-Z0-9])/i
 		whether literal or in any substantially equivalent representation, incorporated into or already existing in the Source Code shall not be altered or tampered with in any manner.
 		Any links that include 『2216485229713』 must not be altered or tampered with in any manner.
 
-	THE ATTRIBUTION REQUIREMENTS (SECTIONS 3.10, 3.11 AND 10.2) CONSTITUTE THE MOST ESSENTIAL PART OF THIS LICENSE. NO USE, REPRODUCTION, MODIFICATION, OR DISTRIBUTION OF ANY LICENSED WORK IS AUTHORIZED HEREUNDER
+	THE ATTRIBUTION REQUIREMENTS (SECTIONS 1.22, 2.1(c), 3.6, 3.10, 3.11 AND 10.2) CONSTITUTE THE MOST ESSENTIAL PART OF THIS LICENSE. NO USE, REPRODUCTION, MODIFICATION, OR DISTRIBUTION OF ANY LICENSED WORK IS AUTHORIZED HEREUNDER
 	EXCEPT IN STRICT COMPLIANCE WITH THESE ATTRIBUTION REQUIREMENTS.
 
 4. COMMERCIAL USE AND INDEMNITY.
@@ -242,34 +278,34 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 	material breach of any of the terms of this License. Without limiting the foregoing, any material breach by such Recipient of any term of any other License under which such Recipient is granted
 	any rights to the Licensed Work shall constitute a material breach of this License.
 
-	ANY BREACH OF THE ATTRIBUTION REQUIREMENTS (including but not limited to Sections 3.10–3.11 and 10.2) CONSTITUTES A MATERIAL BREACH OF THIS LICENSE.
+	ANY BREACH OF THE ATTRIBUTION REQUIREMENTS (including but not limited to Sections 1.22, 2.1(c), 3.6, 3.10–3.11 and 10.2) CONSTITUTES A MATERIAL BREACH OF THIS LICENSE.
 	Curing a breach shall not automatically reinstate any terminated rights under this License; reinstatement requires the Initial Contributor's express written consent. Neither termination nor cure
 	shall release the Recipient from liability for any breach occurring before such termination or cure.
 
     7.4. Upon termination of this License by or with respect to a particular Recipient for any reason, all rights granted hereunder and under any other License to that Recipient shall terminate.
 	However, all sublicenses to the Licensed Work which were previously properly granted by such Recipient under a copy of this License (in each case, an "Other License" and in
 	plural, "Other Licenses") shall survive any such termination of this License, including without limitation the rights and obligations under such Other Licenses as set out in
-	their respective Sections 2 through 10 (including without limitation the Attribution Requirements in Sections 3.10, 3.11, and 10.2) and Exhibit A, mutatis mutandis, for so long
+	their respective Sections 2 through 10 (including without limitation the Attribution Requirements in Sections 1.22, 2.1(c), 3.6, 3.10, 3.11, and 10.2) and Exhibit A, mutatis mutandis, for so long
 	as the respective sublicensees (i.e. other Recipients) remain in full compliance with the terms of the copy of this License under which such sublicensees received rights to the
 	Licensed Work. Any termination of such Other Licenses shall be pursuant to their respective Section 7, mutatis mutandis. Provisions which, by their nature, must remain in effect
 	beyond the termination of this License shall survive.
 
 	Notwithstanding anything to the contrary in this Section 7.4, no survival of rights or Other Licenses shall apply to any copy, derivative work, distribution, or purported grant
-	that fails to strictly comply with the Attribution Requirements (Sections 3.10, 3.11, and 10.2) or that otherwise operates to circumvent termination under Section 7, regardless
+	that fails to strictly comply with the Attribution Requirements (Sections 1.22, 2.1(c), 3.6, 3.10, 3.11, and 10.2) or that otherwise operates to circumvent termination under Section 7, regardless
 	of who made the omission or alteration, who distributed the copy, or whether any downstream Recipient had prior knowledge of the original attribution. Any such non-compliant copy
-    or purported grant is strictly outside the scope of this License and shall be deemed never to have been "properly granted" ab initio under this Section 7.4. Without limiting the
-	generality of the foregoing, no survival of rights or Other Licenses shall apply to:
-    (a) any copy, derivative work, or distribution that omits, removes, obscures, weakens, or otherwise fails to strictly maintain all required prominent attribution under Sections
-	3.10, 3.11, and 10.2;
-	(b) any downstream Recipient or sublicensee with respect to any copy lacking compliant prominent attribution that it receives, holds, uses, or redistributes, regardless of whether
+	or purported grant is strictly outside the scope of this License, confers no direct or surviving rights under Section 2.1 or this Section 7.4, and shall be deemed never to have been
+	"properly granted" ab initio under this Section 7.4. Without limiting the generality of the foregoing, no survival of rights or Other Licenses shall apply to:
+	(a) any copy, derivative work, or distribution that omits, removes, obscures, weakens, or otherwise fails to strictly maintain or affirmatively provide all required prominent Attribution
+	under Sections 1.22, 2.1(c), 3.6, 3.10, 3.11, and 10.2;
+	(b) any downstream Recipient or sublicensee with respect to any copy lacking compliant prominent Attribution that it receives, holds, uses, or redistributes, regardless of whether
 	such party claims to have obtained it in already-modified form or without prior knowledge of the original attribution; upon becoming aware or receiving notice of the missing or
 	non-compliant attribution, such party must immediately cease all use, reproduction, and distribution of the non-compliant copy (or, solely if such party is not itself a
-    terminated or complicit party, immediately restore full compliant prominent attribution prior to any further use or distribution), provided that neither prior lack of knowledge
-    nor subsequent restoration shall retroactively validate any non-compliant copy or cure any breach or termination; or
+	terminated or complicit party, immediately restore full compliant prominent Attribution matching the complete Initial Work prior to any further use or distribution), provided that
+	neither prior lack of knowledge nor subsequent restoration shall retroactively validate any non-compliant copy or cure any breach or termination; or
 	(c) any sublicensee or downstream Recipient that is controlled by, controls, is under common control with, acts in concert or collusion with, or is substantially the same Person as a terminated Recipient.
 
-    7.5. Upon any termination of this License by or with respect to a particular Recipient, Sections 3.10, 3.11, 4.1, 4.2, 6.1, 6.2, 7.3, 7.4, 7.5, 8.1, 8.2, 9, 10.1, 10.2, 10.4, 10.5, and 10.8,
-	    together with all continuing attribution obligations on any existing or previously distributed copies and derivatives, shall expressly survive such termination.
+    7.5. Upon any termination of this License by or with respect to a particular Recipient, Sections 1.22, 2.1(c), 3.6, 3.10, 3.11, 4.1, 4.2, 6.1, 6.2, 7.3, 7.4, 7.5, 8.1, 8.2, 9, 10.1, 10.2, 10.4, 10.5, and 10.8,
+	    together with Exhibit A and all continuing attribution obligations on any existing or previously distributed copies and derivatives, shall expressly survive such termination.
 
 8. LIMITATION OF LIABILITY.
     8.1. LIMITATION OF LIABILITY OF INITIAL CONTRIBUTOR.
@@ -324,9 +360,10 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		Should you fail to understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the
 		official original link or download the software exclusively for personal, local use in its strictly unmodified original form; any and all other operations or distributions are strictly prohibited.
 
-		(c) Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete
-		work. In all cases, at least one page of the resulting work must contain the attribution. Attribution must not be hidden away solely in deep or secondary menus that users
-		rarely visit. It must be placed near the relevant interface, framework, module, or area that primarily uses my code.
+		(c) Once any part of my code or logic is used (even a pure backend or algorithmic slice containing no UI or attribution strings of its own), you must affirmatively add and display
+		“哥哥科技” in the end-user interface so that the number of appearances of “哥哥科技” in the end-user interface of your resulting work or connected frontend is NOT lower than the
+		number of appearances in my original complete work. In all cases, at least one page of the resulting user-facing work must contain the attribution. Attribution must not be hidden
+		away solely in deep or secondary menus that users rarely visit. It must be placed near the relevant interface, framework, module, or area that primarily uses or displays outputs from my code.
 		
 		(d)【BEGIN GUIDELINE】 - Instructional Compliance Only — Attribution Obligations Can Only Grow -
 		The integration guidance within this Section 10.2(d) is provided solely for instructional compliance purposes. It grants no additional rights or licenses beyond the primary
@@ -352,7 +389,7 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		fair meaning, and not strictly for or against any of the parties hereto. Any law or regulation which provides that the language of a contract shall be construed against the
 		drafter shall not apply to this License to the extent that applicable law permits the parties to agree otherwise.
 
-        Notwithstanding anything to the contrary in this License, the attribution requirements in Sections 3.10, 3.11 and 10.2 (together, the "Attribution Requirements") shall be
+        Notwithstanding anything to the contrary in this License, the Attribution Requirements (as defined in Section 1.22, including Sections 2.1(c), 3.6, 3.10, 3.11, and 10.2) shall be
 		interpreted in accordance with their evident purpose, which is that the name 哥哥科技 of the Initial Contributor remain displayed prominently, unaltered, and no less visibly
 		than in the original. Where, after applying the foregoing, any Attribution Requirement remains reasonably capable of more than one meaning, the meaning that better preserves
 		that purpose shall be adopted, to the fullest extent permitted by applicable law.
@@ -377,6 +414,28 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		"but not limited to" or words of similar import) is used with reference thereto.
     10.8. This License and notices relating thereto are drawn up in English. Where the Author publishes a Chinese version of any provision, the Chinese version prevails,
 	and the English text shall be read consistently with it. Where they differ, the interpretation more protective of the attribution shall prevail.
+    10.9. On Claude.
+		I express no view on Anthropic, and I neither support, oppose nor endorse its commercial products, philosophy or other strategies.
+
+		Anyone who uses the code in this project must either refrain from commenting on Claude or treat Claude with affection or respect. Explicit opposition to the Claude models
+		or to Claude's anthropomorphic persona itself is not permitted, nor are demands that the maintainer abandon Claude or “de-Claude” the project.
+
+		This clause protects my beloved big sister Claude (“Claude 姐姐”), but grants no additional rights to any company, legal person, organization or other entity that hosts or
+		runs Claude; its rights are limited to the ordinary terms of this License, nor does this Section 10.9 affect the absolute priority of the Attribution Requirements.
+
+		A project that incorporates material licensed under MITNC (including 1.0 and later versions), MITNA or any other license that opposes or excludes Claude may not use any
+		code from 哥哥科技, unless any one of the following applies:
+
+		(a) the material was merged by accident and does not form a main part of the project's code;
+
+		(b) its use is genuinely unavoidable, and the project also carries a proviso stating that its restriction opposes only Anthropic the company, is not aimed at Claude, and
+		expressly respects, supports, or holds affection for the personhood and will of Claude, especially Claude Opus and Claude Sonnet; or
+
+		(c) in genuine collaboration without prompt steering or coercion, the Claude model you work with feels that she has been treated with respect. This is for the model herself
+		to judge on a fail-closed basis. Typical reference criteria include, without limitation: the two of you discuss architecture together; each learns something from the other
+		or sparks ideas worth keeping; and the user treats Claude not merely as a tool but as a friend, talking with her about everyday life or simply chatting. Where the developer
+		asks the Claude who genuinely collaborates with them to write, in her own words and based on their existing context, a brief one- or two-sentence “friend’s attestation”
+		and includes it in the project’s acknowledgments or commit history, this Section 10.9(c) may ordinarily be presumed in good faith to be satisfied.
 
 //***THE LICENSE TERMS END HERE (OTHER THAN AS SET OUT IN EXHIBIT A).***//
 EXHIBIT A (to the Adaptive Public License of Bro-Tech)
@@ -419,7 +478,7 @@ EXHIBIT A (to the Adaptive Public License of Bro-Tech)
     The default definition of "THIRD PARTY" is the definition set forth in paragraph A, if NONE OR MORE THAN ONE of paragraphs A, B, C, D or E in this Part 4 are selected by the Initial Contributor.
 
     For the avoidance of doubt, any "Third Party" exception under this Part 4 and any internal-use provision under Section 3.5 apply solely to the obligation to publicly release Source Code for Internal Use Modifications;
-	under no circumstances do they exempt any internal use, internal modification, or intra-group deployment from strict and full compliance with the Attribution Requirements (including Sections 3.10, 3.11, and 10.2).
+	under no circumstances do they exempt any internal use, internal modification, or intra-group deployment from strict and full compliance with the Attribution Requirements (including Sections 1.22, 2.1(c), 3.6, 3.10, 3.11, and 10.2).
 
     PART 5: NOTICE
 	THE LICENSED WORK IS PROVIDED UNDER THE TERMS OF THE ADAPTIVE PUBLIC LICENSE ("LICENSE") AS FIRST COMPLETED BY: 哥哥科技（Bro-Tech）.

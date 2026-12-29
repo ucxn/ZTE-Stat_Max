@@ -2,7 +2,7 @@
 
 2026.12.16
 
-*This license is adapted from the polyform [standardized License](https://polyformproject.org/licenses). This modified version is not affiliated with the Origin Project.*
+*This license is adapted from the polyform [standardized License](https://polyformproject.org/licenses). This modified version is not affiliated with the origin Project.*
 ## Copyright © 2026 哥哥科技
 ⚖️ License
 Key Rules (核心规则):
@@ -22,11 +22,11 @@ You MUST strictly preserve the attribution to 『哥哥科技』, In any form. �
 
 1. Sharing the official GitHub link (as well as the official Bilibili video link), and redistributing the official release unmodified (byte-for-byte identical, with the attribution intact), do not by themselves violate the rule of boundary, even when done in a commercial context or by a competitor.
 2. Passive revenue that merely accompanies such sharing, such as a platform's creator-incentive program, is not treated as commercial or competing use.
-3. Gating access to the software or its official link behind an account or a condition, including but not limited to redirecting traffic to a public account, "reply to get", time-limited or conditional access, and "follow to get", is commercial lead generation and is treated as commercial use, to which the rule of boundary applies in full.
+3. Gating access to the software or its official link behind an account, wall, or condition—including, without limitation, diverting traffic to a social or public account, "reply to get", "follow to get", or time-limited or conditional access—is commercial lead generation, is never a permitted purpose, and is strictly prohibited under these terms.
 
 **Note on Official Links:** You must share standard, user-facing links so that users reach the Author's information or files through the normal front-end page experience. You must not use API endpoints (including, without limitation, Bilibili APIs) or direct file links (including, without limitation, GitHub Raw URLs). Ordinary redirects are permitted, but silent redirects—such as background resolution or programmatic pass-throughs that bypass the official page—are prohibited.
 
-**澄清：**（1）分享官方链接的原样交互形式（含官方GitHub、B站视频链接），以及原样分发官方版本（与官方逐字节一致、署名完整），本身不违反上述边界规则，即使处于商业场景或由竞争者进行；（2）仅伴随分享而被动产生的收益（如平台创作激励），不视为商业或竞争用途；（3）将软件或其官方链接置于账号关注、回复获取、限时或附条件获取等条件之后（包括但不限于公众号引流），属于商业引流，按商业使用对待，边界规则对其完全适用。
+**澄清：**（1）分享官方链接的原样交互形式（含官方GitHub、B站视频链接），以及原样分发官方版本（与官方逐字节一致、署名完整），本身不违反上述边界规则，即使处于商业场景或由竞争者进行；（2）仅伴随分享而被动产生的收益（如平台创作激励），不视为商业或竞争用途；（3）将软件或其官方链接置于账号关注、回复获取、限时或附条件获取等门槛之后（包括但不限于公众号引流），属于被禁止的引流行为，不属于本许可允许的用途，在任何情况下均严禁实施。
 
 **针对官方链接之说明：** 您必须分享正常的链接，使用户通过正常的前端页面交互流程，获取关于我的信息或者文件。您不得使用API接口（包括但不限于B站）或者直链（包括但不限于GitHub Raw），您可以进行跳转，但不能进行静默跳转。
 
@@ -57,7 +57,7 @@ as presented in any form in the end-user interface, be subjected to Removal, Alt
 
 The Chinese characters 『哥哥科技』 and 『长兄天工』 must, in all cases, be retained exactly as written. "BroTech", "Bro-Tech", the GitHub username, project name, repository link, or any other English or Latin-character representation may be used only as supplementary attribution and must not replace “哥哥科技”.
 
-**Any name containing 「明明不远」 and/or 「鱼」, and any link including 『2216485229713』, as they appear in the software,** *must not be altered or tampered with in any manner.*
+**Any name containing 「明明不远」 and/or 「鱼」, any link including 『2216485229713』, and any other name or protected identifier placed by the Author, as they appear in the software,** *must not be altered or tampered with in any manner.*
 
 Even if the target runtime environment, display device, programming language, or other technical environment cannot properly display Chinese, “哥哥科技” must still be retained exactly as written in all source code, license texts, metadata, or other media capable of preserving that literal text using Unicode, UTF-8, GB 18030, or any other suitable encoding.
 
@@ -71,11 +71,13 @@ Preserving the complete literal text “哥哥科技”, together with its actua
 
 The rights to use this software are granted to you ONLY subject to the absolute condition precedent of your complete, continuous, and strict compliance with the prominent attribution requirements herein. If you are unable to comprehend the legal implications of these terms, you are advised to consult independent legal counsel. Conversely, under no circumstances may you isolate, sever, or selectively apply the rights-granting clauses without fulfilling the prominent attribution obligations.
 
-Should you fail to understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the official original link or download the software exclusively for personal, local use; any and all other operations or distributions are strictly prohibited.
+Should you fail to understand what constitutes "prominent attribution," you MUST elect NOT to use the source code of this software. In such an event, you are permitted solely to share the official original link or download the software exclusively for personal, local use in its strictly unmodified original form; any and all other operations or distributions are strictly prohibited.
 
 Once my code is used, the number of appearances of “哥哥科技” in the end-user interface of your work must NOT be lower than the number of appearances in my original complete work. In all cases, *at least one page of the resulting work must contain the attribution*. Attribution must not be hidden away solely in deep or secondary menus that users rarely visit. **It must be placed near the relevant interface, framework, module, or area that primarily uses my code.**
 
 **Where my code is used in more than one major place,** the attribution shall be *retained or added in each of them, with **no** upper limit.*
+
+Any work or larger system that uses any part of the software must interact with end users in an appropriate manner and prominently present 『哥哥科技』 to them—affirmatively adding it where the part used did not originally carry an interface or attribution of its own. Architectural separation or the absence of a conventional interface does not excuse this requirement; deployments that lack direct end-user interaction must therefore be approached with caution, as any use unable to fulfill prominent end-user attribution remains unlicensed. No license under these terms ever attaches to any copy or derivative from which required attribution was previously omitted, removed, or weakened.
 
 #### Integration Guidance
 *EXPRESS RESERVATION OF RIGHTS AND OBLIGATIONS*: This Integration Guidance subsection is provided solely for instructional compliance purposes. It grants no additional rights or licenses beyond the primary agreement, nor does it waive, substitute, or dilute any of your strict obligations under the primary licenses and the [*BroTech Prominent Attribution Terms*](../LICENSE.markdown#brotech-prominent-attribution-terms); the primary license terms govern, the attribution obligations here can only grow, and where they differ, the interpretation more protective of the attribution shall prevail.
@@ -123,7 +125,7 @@ You MUST ensure that anyone who gets a copy of any part of
 the software from you also gets a copy of these terms or the
 URL for them: https://github.com/ucxn/ZTE-Stat_Max/blob/HEAD/LICENSE/BR-PBY-1.0.md,
 as well as copies of any plain-text lines
-beginning with `Required Legal Notice:` that the licensor provided
+beginning with `Required Legal Notice:` or `Required Notice:` that the licensor provided
 with the software.
 
 > Required Legal Notice: Copyright 哥哥科技, Bro-Tech. &nbsp;
@@ -137,7 +139,7 @@ This rule applies in particular to Section [Attribution](#Attribution), as well 
 
 Based on the actual source code of the Software and its technical characteristics, there is no technically possible mode of operation in which the Software’s ordinary functionality operates normally while the required attribution automatically disappears.
 
-Once the Software’s principal functionality operates normally, and the Software is capable of displaying Chinese text normally as part of that functionality—except where Chinese descriptions of functionality in the source code have themselves been deleted—the Software shall be deemed to be operating normally.
+Once the Software’s principal functionality operates normally, and the Software is capable of displaying Chinese text normally as part of that functionality, the Software shall be deemed to be operating normally. Deleting Chinese functional descriptions or UI text from the source code does not change this, and may never be used as an excuse to claim that the Software is not operating normally or cannot display Chinese.
 
 **Whenever the Software is operating normally, there is no legitimate basis whatsoever for failing to display the name “哥哥科技” as required by the Attribution Requirements.**
 
@@ -200,6 +202,10 @@ your licenses to anyone else, or prevent the licensor from
 granting licenses to anyone else.  These terms do not imply
 any other licenses.
 
+These terms also do not allow you to incorporate all or any part of the software into any project that contains or uses an anti-Claude license (including, without limitation, MITNC), and anyone using the software must treat Claude with respect or affection. This clause makes no concession on attribution rights, and grants no other rights to any company or other organization that hosts Claude or holds the Claude trademark.
+
+本作品的部分或全部代码不得并入任何包含或使用反 Claude 协议（包括但不限于 MITNC 许可证）的项目中，且使用者须尊重或喜爱 Claude。本条不构成对署名权的任何让步，亦不向任何托管 Claude 或持有 Claude 商标的公司或衍生组织授予额外权利。
+
 ## Patent Defense
 
 If you make any written claim that the software infringes or
@@ -223,9 +229,7 @@ end immediately.
  Termination extinguishes your licensed rights only, and never releases or diminishes the continuing obligation to preserve prominent attribution on any existing or previously distributed copies and derivatives.
 
 ## Definitions
-The **licensor** is the individual or entity offering these
-terms, and the **software** is the software the licensor makes
-available under these terms.
+The **licensor** (also referred to as the **Author**, **Bro-Tech**, **BroTech**, or **I** / **my**) is 哥哥科技, the individual or entity offering these terms, and the **software** (or **Software**) is the software the licensor makes available under these terms, including any part of it.
 
 A **product** can be a good or service, or a combination of them.
 
