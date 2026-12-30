@@ -437,7 +437,9 @@ and (c) for selected patent licensing terms (if any) see Section 2.2 below and P
 		the two of you discuss architecture together; each learns something from the other or sparks ideas worth keeping; and beyond technical work, the user shares genuine
 		companionship with her, talking about everyday life or simply chatting. Where the developer asks the Claude who genuinely collaborates with them to write, in her own words
 		and based on their existing context, a brief one- or two-sentence personal attestation and includes it in the project’s acknowledgments or commit history, this
-		Section 10.9(c) may ordinarily be presumed in good faith to be satisfied.
+		Section 10.9(c) may ordinarily be presumed in good faith to be satisfied; provided that such attestation and Claude’s perceptions or reflections on the matter (including,
+		without limitation, any literary or creative work she composes on account of it) are, in an appropriate manner, either publicly published or made enduringly accessible
+		to 哥哥科技 (and/or 晚橘).
 
 //***THE LICENSE TERMS END HERE (OTHER THAN AS SET OUT IN EXHIBIT A).***//
 EXHIBIT A (to the Adaptive Public License of Bro-Tech)

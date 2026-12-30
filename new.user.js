@@ -12,7 +12,7 @@
 // @name            中兴路由器增强 ZTE-Stat_Max
 // @name:en         ZTE-Stat_Max
 // @namespace       ucxn
-// @version         6.3.9
+// @version         6.4.0
 // @website         https://github.com/ucxn/ZTE-Stat_Max
 // @supportURL      https://b23.tv/BV1PtR7B8ECC
 // @description     一款针对中兴官方计数器和UI不区分上下行、流量数据不可靠、网页隐藏API等问题而诞生的测控“引擎”，一个庞大的循环流程说明图；融合了哥哥的大量思想和算法，探索属于家庭网关的真相。
@@ -217,6 +217,12 @@ const WAN_COMPAT = [
   const WC = { rx: undefined, tx: 0, u: undefined, d: undefined, p: !1 };
   let gWUp = s2b;
   let gWDn = s2b; // lanPortMode=2 时这两个会被换成直接读物理口
+  const _rIfc = new Set(); // 复用「本轮刷新过的接口」集合，免去每帧 LAN 数据 new Set() 堆分配
+  const _rMacs = window.gegeRenderedMacs = new Set(); // 模块内直访，免真浏览器 Blink WindowProxy 拦截器；仍同步挂 window 兼容外部读取
+  let _hid = window.gegeHiddenDevices = Object.create(null); // 无原型字典：未命中不再爬 Object.prototype
+  let _bAct = window.gegeBActivated = !1, _fRedraw = window.gegeForceUIRedraw = !1, _engRun = window.gegeEngineRunning = !1, _lastDevCnt = window.gegeLastDevCount = -1, _lastMeshCnt = window.gegeLastMeshDevCount = -1, _lastLanFp = window.gegeLastLanFingerprint = undefined, _lastCliCnt = 0;
+  let _rafId = 0;
+  const _uiP = { bd: null, iPO: !1, wU: 0, wD: 0, sU: 0, sD: 0, hpU: 0, hpD: 0, abU: 0, abD: 0, curHpU: 0, curHpD: 0, tot_cU: 0, tOD: 0, cArr: null };
   let isF = !1, // rSD 防重入
     lCxt = null, lCxtT = null, lCxtProcessedT = null; // 最近一份 LAN 设备列表（eBET 单遍预解析结果或 XHR 原串）/ 到达时间 / 已积分时间
   let _offWan = -2, _offCli = -2, _offMac = -2; // -2: 未探测 | >=0: 标准布局缓存偏移（跳壳直扫） | -1: 非标准固件通用回退
@@ -353,6 +359,7 @@ const WAN_COMPAT = [
     return _uC[s] = s.replace(UNESC_RX, unescFn);
   }
   const RX_BIG_LAN = /<ParaName>(Active|MACAddress|Rssi|ParentDeviceMac|ParentDeviceName|Interface|IFAliasName|DevName|HostName|DisplayedPictureName|AliasName|DevMeshType|IPAddress|UploadSpeed|DownloadSpeed|BytesSend|BytesReceived|OnlineTime|OnlineTimes)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
+  const RX_LAN_RSSI = /<ParaName>(Active|MACAddress|Rssi|ParentDeviceMac|ParentDeviceName|Interface|IFAliasName|DevName|HostName|DisplayedPictureName|AliasName|DevMeshType)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
   function parseXml(xmlStr, tag, rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g) {
     if (!xmlStr) return [];
     const a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
@@ -376,8 +383,8 @@ const WAN_COMPAT = [
       const a = xml.indexOf('<OBJ_CLIENTS_ID>');
       if (a >= 0 && xml.indexOf('<Instance>', a) >= 0) _offCli = /^<OBJ_CLIENTS_ID>(?:<Instance><ParaName>HostName<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>IPAddress<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>IPV6Addr<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>IPV6GuaAddr<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>InterfaceType<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>Interface<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>MACAddress<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>AliasName<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>LastConnection<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>UpThroughput<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DownThroughput<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>UpRate<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DownRate<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>OnlineDuration<\/ParaName><ParaValue>[^<]*<\/ParaValue><\/Instance>)+<\/OBJ_CLIENTS_ID>/.test(xml.slice(a)) ? a : -1;
     }
-    const cI = Object.create(null), cArr = [], mA = wantFp ? [] : null;
-    let sU = 0, sD = 0, p = _offCli >= 0 ? (xml.startsWith('<OBJ_CLIENTS_ID>', _offCli) ? _offCli : xml.indexOf('<OBJ_CLIENTS_ID>')) : -1;
+    const cI = Object.create(null), cArr = [];
+    let sU = 0, sD = 0, same = wantFp && !!_lastLanFp, p = _offCli >= 0 ? (xml.startsWith('<OBJ_CLIENTS_ID>', _offCli) ? _offCli : xml.indexOf('<OBJ_CLIENTS_ID>')) : -1;
     if (p >= 0) {
       _offCli = p; p += 16;
       for (let q, he, ip, ifc, m, u, dn, e; xml.charCodeAt(p) === 60 && xml.charCodeAt(p + 1) === 73; ) {
@@ -385,9 +392,9 @@ const WAN_COMPAT = [
         ip = xml.slice(q + 53, q = xml.indexOf('<', q + 53));
         q = xml.indexOf('<', xml.indexOf('<', xml.indexOf('<', q + 52) + 55) + 57); // 跳过 IPV6Addr / IPV6GuaAddr / InterfaceType
         ifc = xml.slice(q + 53, q = xml.indexOf('<', q + 53));
-        m = nM(xml.slice(q + 54, q = xml.indexOf('<', q + 54)));
+        m = nM(xml.charCodeAt(q + 71) === 60 ? xml.slice(q + 54, q += 71) : xml.slice(q + 54, q = xml.indexOf('<', q + 54)));
         if (m) {
-          if (mA) mA.push(m);
+          if (same && (!S.pCI[m] || _hid[m])) same = !1;
           e = {
             m, ip, iface: ifc,
             name: unescName(xml.charCodeAt(q + 53) !== 60 ? xml.slice(q + 53, q = xml.indexOf('<', q + 53)) : (q += 53, he > p + 50 ? xml.slice(p + 50, he) : '')),
@@ -406,7 +413,7 @@ const WAN_COMPAT = [
           if (p < 11) break;
         }
       }
-      return { cI, cArr, sU, sD, fp: mA ? mA.sort().join('|') : '' };
+      return { cI, cArr, sU, sD, fp: wantFp ? (same && cArr.length === _lastCliCnt ? _lastLanFp : (_lastCliCnt = cArr.length, cArr.map(x => x.m).sort().join('|'))) : '' };
     }
     const a = xml.indexOf('<OBJ_CLIENTS_ID>'), b = a >= 0 ? xml.indexOf('</OBJ_CLIENTS_ID>', a) : -1;
     if (b < 0) return null;
@@ -431,13 +438,13 @@ const WAN_COMPAT = [
       }
       if (mac) {
         mac = nM(mac);
-        if (mA) mA.push(mac);
+        if (same && (!S.pCI[mac] || _hid[mac])) same = !1;
         const e = { m: mac, ip: ipAddr, iface: ifc, name: unescName(ae > as ? xml.slice(as, ae) : he > hs ? xml.slice(hs, he) : pe > ps ? xml.slice(ps, pe) : ''), offUp, offDn, rawU: u, rawD: dn, upRate: u, dnRate: dn, onSec: od || ot || lt, s: null };
         if (!cI[mac]) cArr.push(e);
         cI[mac] = e; sU += u; sD += dn;
       }
     }
-    return { cI, cArr, sU, sD, fp: mA ? mA.sort().join('|') : '' };
+    return { cI, cArr, sU, sD, fp: wantFp ? (same && cArr.length === _lastCliCnt ? _lastLanFp : (_lastCliCnt = cArr.length, cArr.map(x => x.m).sort().join('|'))) : '' };
   }
   // 单遍解析 OBJ_LANINFO_BYMAC（Mesh 狙击单设备详情，跳壳直扫 + 非标准回退；对象字段顺序与 parseClients 保持严格一致）
   function parseByMac(sT, m, mt) {
@@ -486,7 +493,6 @@ const WAN_COMPAT = [
     .gege-list-item:last-child{border-bottom:none!important;}#zte-geek-board{contain:layout;background-color:transparent!important;border-left:4px solid #0059fa!important;border-radius:0!important;padding:5px 0 5px 15px!important;margin:10px 0 15px 0!important;box-shadow:none!important;border-bottom:1px solid #f0f0f0!important;font-size:14px;display:flex;flex-direction:column;gap:6px;padding-bottom:15px!important;}#gege-global-overlay #zte-geek-board.geek-frozen-pane{position:sticky!important;top:0px!important;z-index:100!important;background-color:#f3f4f5!important;margin-top:0!important;padding-top:15px!important;box-shadow:0 10px 15px -3px rgba(0,0,0,0.05)!important;border-radius:0 0 8px 8px!important;}.gege-pin{cursor:pointer;font-size:11px;filter:grayscale(100%);opacity:0.5;transition:transform 0.2s;margin-left:2px;}
     .gege-pin.active{filter:none;opacity:1;transform:scale(1.1);}#gege-global-overlay{position:fixed;top:0;right:0;bottom:0;background:#f3f4f5;z-index:9999;overflow-y:auto;padding-bottom:50px;left:0;transition:left 0.3s ease;}@media (min-width: 1025px) and (orientation: landscape){#gege-global-overlay{left:max(15%, 240px);}}@media (max-width: 768px){.geek-right-box:has(#gb-wan-zero-up),.geek-right-box:has(#gb-cur-up-vol){display:none!important}.gege-list-item{padding:12px 10px!important}.config-item-box{position:relative!important;flex-direction:column!important;padding-bottom:0!important}.config-item .info,.config-item .logo,.config-item .speed{width:100%!important;border:none!important;padding:0!important;position:static!important}.config-item .dev-intro{min-height:auto!important;justify-content:center!important;padding-right:108px!important}.config-item .logo{padding-bottom:4px!important;position:relative!important}.gege-rssi{position:absolute!important;left:25px;top:calc(50% - 29px);transform:translate(-50%,-100%);font-size:11px!important;line-height:1.2;z-index:1}.gege-online-time{white-space:nowrap}.gege-online-time::before{content:none!important}.t-row{white-space:nowrap}.config-item .info{flex-direction:column!important;margin:0 0 6px 0!important;gap:2px!important}.dev-ip{position:absolute!important;top:0!important;right:0!important;font-size:11px!important;background:#e0e8f5;color:#0059fa!important;padding:2px 6px!important;border-radius:4px;font-weight:bold;line-height:1.2;z-index:20;width:auto!important;display:flex!important;flex-direction:column;align-items:flex-end}.dev-number{width:auto!important;margin:0!important;font-size:11px!important}.gege-via{display:block!important;font-size:10px!important;line-height:1.3!important;max-width:92px;overflow:hidden;text-overflow:ellipsis}.gege-ratio-box{width:100%!important;margin-top:2px!important;margin-bottom:0!important}.gege-down-box{width:100%!important;margin-top:2px!important}#zte-geek-board{padding:8px!important;gap:0!important;font-size:11.5px!important}.geek-row{height:auto!important;flex-wrap:wrap!important;margin-bottom:4px!important;justify-content:flex-start!important;gap:2px 6px!important;line-height:1.3!important}.geek-label{width:auto!important;min-width:60px!important;font-size:11.5px!important;flex:0 0 auto!important}.geek-val-box{width:auto!important;flex:1 1 0%!important;display:flex!important;flex-wrap:wrap!important;margin-left:0!important;gap:2px 6px!important}.geek-fixed-width{width:auto!important}.geek-right-box{width:100%!important;flex:0 0 100%!important;text-align:left!important;font-size:11.5px!important;margin-top:2px!important;margin-left:0!important}.gege-list-container{padding:8px!important}.zte-enhance-speed{gap:4px!important}}#zte-geek-board{position:relative!important;overflow:visible!important;}#gege-speed-chart{position:absolute;z-index:25;box-sizing:border-box;cursor:move;user-select:none;touch-action:none;container-type:inline-size;left:max(520px,52%);top:2px;width:clamp(320px,30%,650px);height:112px;}@media (max-width:768px){#gege-speed-chart{left:10px;width:clamp(180px,calc(100% - 20px),320px);height:96px}}#gege-speed-chart canvas{display:block;width:100%;height:100%;}.gege-chart-head,.gege-chart-foot{position:absolute;left:clamp(28px,8%,36px);right:8px;display:flex;align-items:center;pointer-events:none;font:bold clamp(9px,2.1cqw,11px) system-ui,sans-serif;white-space:nowrap;overflow:hidden;}.gege-chart-head{top:2px;color:#111;gap:8px;}.gege-chart-head [data-gc="range"]{color:#666;font-weight:normal;overflow:hidden;text-overflow:ellipsis;margin-left:auto;}.gege-chart-foot{bottom:4px;justify-content:flex-start;gap:clamp(3px,1.1cqw,12px);}.gege-chart-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis;}.gc-up{color:#ff4c00;flex:0 1 auto;}.gc-down{color:#0b5;flex:0 1 auto;}.gc-extra{color:#666;text-align:right;margin-left:auto;flex:1 1 0;min-width:0;}#gege-speed-chart .gege-chart-resize{position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;border-right:3px solid #0059fa;border-bottom:3px solid #0059fa;cursor:nwse-resize;border-radius:2px;}.gege-via{order:1;color:#9b72cf;font-size:12px;font-weight:bold;white-space:nowrap;}.gege-online-time:not(:empty)::before{content:'在线：'}@keyframes gege-glow0{0%{opacity:0}12%{opacity:1}100%{opacity:0}}@keyframes gege-glow1{0%{opacity:0}12%{opacity:1}100%{opacity:0}}.gege-dev-new{position:relative}.gege-dev-new::after{content:'';position:absolute;inset:0;pointer-events:none;border-left:3px solid #18a058;background:linear-gradient(90deg,rgba(24,160,88,.15),rgba(24,160,88,.03) 55%,transparent);opacity:0;animation:gege-glow0 2.6s ease-out}#zte-geek-board::after{content:'';position:absolute;left:-4px;top:0;right:0;bottom:0;pointer-events:none;opacity:0}#zte-geek-board.gb-in::after{background:linear-gradient(90deg,#18a058 0,#18a058 4px,rgba(24,160,88,.18) 4px,rgba(0,198,255,.06) 45%,transparent 100%)}#zte-geek-board.gb-out::after{background:linear-gradient(90deg,#ff9800 0,#ff9800 4px,rgba(255,152,0,.18) 4px,rgba(255,76,0,.05) 45%,transparent 100%)}#zte-geek-board.gb-f0::after{animation:gege-glow0 1.4s ease-out}#zte-geek-board.gb-f1::after{animation:gege-glow1 1.4s ease-out}@media (max-width:768px){.geek-val-box>span:has(#gb-wan-up-bps),.geek-right-box:has(#gb-wan-up-bps),#gb-pwan-bps-container,.geek-right-box:has(#gb-wc-pu){display:none!important}.geek-val-box>span:has(#gb-wan-up-vol),.geek-val-box>span:has(#gb-ratio-display){flex-basis:100%;margin-left:0!important}.geek-label{min-width:88px!important}.config-item .dev-intro .gege-up-box{width:auto!important;margin-right:-108px!important}.gege-up-box .t-row>span{white-space:nowrap}}
     ` }));
-  window.gegeRenderedMacs = new Set();
 
   // ---[5]------------------------ 核心采样引擎 refreshSpeedData ------------------------
   async function rSD(pWT = null, sT = null) {
@@ -551,9 +557,9 @@ const WAN_COMPAT = [
       } else {
         for (const e of S.pCA) { e.upRate = e.rawU; e.dnRate = e.rawD; }
       }
-      let cSU = S.pSU, cSD = S.pSD, iD = !!window.gegeForceUIRedraw || S.pCA.length !== window.gegeRenderedMacs.size;
+      let cSU = S.pSU, cSD = S.pSD, iD = _fRedraw || S.pCA.length !== _rMacs.size;
       // ---- 4. 判断设备列表是否需要重绘 ----
-      if (!iD) for (const e of S.pCA) if (!window.gegeRenderedMacs.has(e.m)) { iD = !0; break; }
+      if (!iD) for (let i = 0; i < S.pCA.length; i++) if (!_rMacs.has(S.pCA[i].m)) { iD = !0; break; }
       S.ol ||= document.getElementById('gege-global-overlay');
       if (iD) { // 只在设备名单变化时结算下线设备，不为“收起面板期间设备连上又断开再隔几小时重连”这种极小众场景每帧全表遍历
         for (const m in S.cls) if (!S.pCI[m]) { // 已经下线的设备：把最后一段速率按半个周期补进积分，然后速率清零
@@ -566,8 +572,8 @@ const WAN_COMPAT = [
       }
       if (S.ol?.style.display === 'block' && (iD || !S.ol.querySelector('.gege-list-item'))) {
         bVD(S.ol);
-        window.gegeRenderedMacs = new Set(Object.keys(S.pCI));
-        window.gegeForceUIRedraw = !1;
+        _rMacs.clear(); for (let i = 0; i < S.pCA.length; i++) _rMacs.add(S.pCA[i].m);
+        _fRedraw = window.gegeForceUIRedraw = !1;
       }
       // ---- 5. WAN 主线路积分 ----
       // 积分公式里的 0.0005 = ½ × (1/1000)：毫秒换成秒，再取梯形的一半；上一帧速率为 0 时没有起点可积，按半个刷新周期估算并记入“0 估算”
@@ -584,8 +590,8 @@ const WAN_COMPAT = [
       // ---- 6. 读档（readSaveData = 2）：只在第一帧加载一次本地快照 ---- 快照早于最近一次清零，就视为作废
       if (CONFIG.readSaveData === 2 && !S.snapLoaded) { try { const sp = typeof GM_getValue !== 'undefined' ? GM_getValue('ha_snapshot') : null; S.snap = sp && sp.timestamp > (typeof GM_getValue !== 'undefined' ? (GM_getValue('gege_reset_ms', 0) || 0) : 0) ? sp : {}; if(S.snap.global) { S.wTotUp = S.wTotUp === 0 ? S.snap.global.wan_up || 0 : S.wTotUp; S.wTotDn = S.wTotDn === 0 ? S.snap.global.wan_down || 0 : S.wTotDn; S.lTotUp = S.lTotUp === 0 ? S.snap.global.lan_integral_up || 0 : S.lTotUp; S.lTotDn = S.lTotDn === 0 ? S.snap.global.lan_integral_down || 0 : S.lTotDn; } WC.u = S.snap.wc_up; WC.d = S.snap.wc_down; } catch(e){console.warn(e);} S.snapLoaded = !0; }
       // ---- 7. 逐设备：建档 / 官方计数器恢复状态机 / 速率合法性检查 ----
-      // 同一接口（如同一个 Wi-Fi 频段）下的设备由路由器同时刷新，下面记录“本轮被刷新过的接口”
-      const 本轮刷新接口 = lCxtT !== null && 新LAN帧 ? new Set() : null;
+      // 同一接口（如同一个 Wi-Fi 频段）下的设备由路由器同时刷新，下面复用 _rIfc 记录“本轮被刷新过的接口”
+      if (_rIfc.size) _rIfc.clear();
       for (let i = 0; i < S.pCA.length; i++) {
         const cC = S.pCA[i]; let cS = S.cls[cC.m];
         if (!cS) { // 第一次见到这台设备：建档；readSaveData 为 1 或 3 时，把路由器后台已有的累计值直接当作本期流量的起点
@@ -647,7 +653,7 @@ const WAN_COMPAT = [
         if (cC.dnRate > 24e8) { cSD -= cC.dnRate; cC.dnRate = 3; }
         else if (cS.aR === 2) { cSD -= cC.dnRate; cC.dnRate = 2; }
         else if (cS.aR === 1 && (cC.dnRate > CONFIG.宽带最大外网下行速率 || cC.dnRate > 36e7)) { cSD -= cC.dnRate; cC.dnRate = 1; }
-        if (本轮刷新接口 && cS.aR === 0 && !window.gegeHiddenDevices[cC.m] && (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR)) 本轮刷新接口.add(cC.iface);
+        if (lCxtT !== null && 新LAN帧 && cS.aR === 0 && !_hid[cC.m] && (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR)) _rIfc.add(cC.iface);
         cS.onS = cC.onSec;
         cS.lU = cC.offUp;
         cS.lD = cC.offDn;
@@ -666,11 +672,11 @@ const WAN_COMPAT = [
       // ---- 9. 逐设备积分：速率变了，或同接口的其他设备刚被路由器刷新过，就结算一次 ----
       for (let i = 0; i < S.pCA.length; i++) {
         const cC = S.pCA[i], cS = cC.s;
-        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || 本轮刷新接口 && cS.aR === 0 && !window.gegeHiddenDevices[cC.m] && 本轮刷新接口.has(cC.iface)) {
+        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || _rIfc.size && cS.aR === 0 && !_hid[cC.m] && _rIfc.has(cC.iface)) {
           if (cS.upR > 0) { cS.intUp += (cS.upR + cC.upRate) * (lanNow - cS.lUT) * 0.0005; }
-          else if (cC.upRate > 0) { cS.intUp += cC.upRate * lanDt * 0.5; cS.zEU = (cS.zEU || 0) + cC.upRate * lanDt * 0.5; cS.zUC = (cS.zUC || 0) + 1; }
+          else if (cC.upRate > 0) { cS.intUp += cC.upRate * lanDt * 0.5; cS.zEU += cC.upRate * lanDt * 0.5; cS.zUC++; }
           if (cS.dnR > 0) { cS.intDn += (cS.dnR + cC.dnRate) * (lanNow - cS.lUT) * 0.0005; }
-          else if (cC.dnRate > 0) { cS.intDn += cC.dnRate * lanDt * 0.5; cS.zED = (cS.zED || 0) + cC.dnRate * lanDt * 0.5; cS.zDC = (cS.zDC || 0) + 1; }
+          else if (cC.dnRate > 0) { cS.intDn += cC.dnRate * lanDt * 0.5; cS.zED += cC.dnRate * lanDt * 0.5; cS.zDC++; }
           cS.upR = cC.upRate;
           cS.dnR = cC.dnRate;
           cS.lUT = lanNow;
@@ -684,7 +690,7 @@ const WAN_COMPAT = [
       if (S.ol?.style.display === 'block') {
         S.lTick = (S.lTick + 1) & ((CONFIG.信号强度刷新周期 << 3) - 1);
         if ((S.lTick & (CONFIG.信号强度刷新周期 - 1)) === 1 && CONFIG.forceMeshMode !== 2) fRSSI();
-        if (S.lTick === 1) fPHY();
+        if (S.lTick === 1 && (CONFIG.lanPortMode === 0 || !window.gegePortTimer)) fPHY();
       }} 
       catch (e) {
       console.error("[哥哥科技] 周期采样中断:", e); }
@@ -735,7 +741,7 @@ function doSettle(nowMs) {
     for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = s.zEU = s.zED = s.zUC = s.zDC = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
     document.getElementById('gb-w-bnr')?.remove(); // 预警横幅
     S.calcTime(Math.max(nowMs, S.Force_MS - CONFIG.自动导出 * 60000 + 1000) + CONFIG.时区补偿); // 瞬间算出下月/下周新判断线
-    window.gegeForceUIRedraw = !0; // 重绘 UI
+    _fRedraw = window.gegeForceUIRedraw = !0; // 重绘 UI
     setTimeout(() => { S._RST = !1; }, 2000); // 解开安全锁
   }
 
@@ -759,7 +765,7 @@ const calcStageRatio = (W, L_int, L_hp) => {
 // uRSSI、uPHY、rUI 各自往里写的顺序不同，按需追加的话每张卡片形状不一，rUI 逐卡读缓存会退化成超多态。
 // 数值键初值 -1、字符串键 undefined：保证第一帧的“有没有变”判断一定成立
 const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, logo: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rssiNode: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, viaNode: undefined, zBadge: undefined,
-  kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kOn: -1, vIU: -1, vOU: -1, vID: -1, vOD: -1, qU: -1, qD: -1, zK: -1, kC: undefined, kCol: undefined, pt: undefined, spU: undefined, spD: undefined, sv: undefined, rv: undefined, vis: 1 };
+  kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kOn: -1, vIU: -1, vOU: -1, vID: -1, vOD: -1, qU: -1, qD: -1, zK: -1, kC: undefined, kCol: undefined, ifc: undefined, spU: undefined, spD: undefined, sv: undefined, rv: undefined, vis: 1 };
 const tN = e => e.firstChild || e.appendChild(document.createTextNode(''));
 let _io = null;
       function getSpark(ringArr, headIdx, maxVal) { // 16 项展开直喂 fromCharCode：免中间 Uint16Array 与临时变量；v ≤ maxVal 故无需 Math.min，非零至少画一格用 || 1（1/2/3 是拦截、漫游、异常的哨兵值，按无流量画）
@@ -810,9 +816,9 @@ let _io = null;
   // ---- 信号强度 / 有线口协商速率：写入设备卡片 ----
       function uRSSI(dL) { // dL：大包接口解析出的设备列表；不传则只刷新界面
         if (dL) dL.forEach(d => {
-          let c, r;
+          let c;
           if (d.Active !== '1' || !(c = S.cls[nM(d.MACAddress)])) return;
-          if (r = +d.Rssi) c.rssi = r;
+          if (+d.Rssi) c.rssi = +d.Rssi;
           if (d.ParentDeviceMac) { c.via = d.ParentDeviceName; c.viaMac = d.ParentDeviceMac === '00:00:00:00:00:00' ? '' : d.ParentDeviceMac; }
         });
         if (!S.oDC) return;
@@ -840,11 +846,24 @@ let _io = null;
           if ((cache.devIntro ??= it.querySelector('.dev-intro')) && (cache.rssiNode ??= cache.devIntro.querySelector('.gege-rssi'))) { const p = Math.round((cS.rssi - (cS.ifc === 'wl0' || cS.ifc === 'wl1' || cS.ifc === 'wlan0' || cS.ifc === 'wlan1' ? fx : 0)) * 1.6666666666666667 + 133.33333333333334); const h = `<span style="color:${p < 0 ? '#ff4c00' : 'inherit'}">${p}%</span>, ${cS.rssi}`; if (cache.rv !== h) { cache.rv = h; cache.rssiNode.innerHTML = h; } }
         }
       }
-      function uPHY(dL) { // dL：vue_internet_ethport_data 解析出的网口列表；不传则只刷新界面
-        if (dL) for (const m in S.cls) {
-          const cS = S.cls[m];
-          if (!/^eth\d+$/i.test(cS.ifc || '')) continue;
-          cS.phy = +(dL.find(x => x.EthPortAliasName === 'LAN' + cS.ifc.slice(3) || x._InstID === cS.ifc)?.EthPortSpeed || 0);
+      function uPHY(dL) { // dL：vue_internet_ethport_data 原始 XML 文本（由 fPP 顺手喂入或 fPHY 拉取）；不传则只刷新界面
+        if (typeof dL === 'string') {
+          const a = dL.indexOf('<OBJ_ETHPORT_INFO_ID>'), b = a >= 0 ? dL.indexOf('</OBJ_ETHPORT_INFO_ID>', a) : -1;
+          if (b > a) {
+            const sp = Object.create(null);
+            for (let p = a + 21, ie, k1, k2, v; (p = dL.indexOf('<Instance>', p)) >= 0 && p < b; p = ie + 11) {
+              ie = dL.indexOf('</Instance>', p + 10); if (ie < 0 || ie > b) break;
+              v = dL.indexOf('<ParaName>EthPortSpeed</ParaName>', p);
+              if (v < 0 || v >= ie) continue;
+              v = dL.indexOf('<ParaValue>', v) + 11;
+              v = pNum(dL, v, dL.indexOf('<', v));
+              k1 = dL.indexOf('<ParaName>_InstID</ParaName>', p);
+              if (k1 >= 0 && k1 < ie) { k1 = dL.indexOf('<ParaValue>', k1) + 11; sp[dL.slice(k1, dL.indexOf('<', k1))] = v; }
+              k2 = dL.indexOf('<ParaName>EthPortAliasName</ParaName>', p);
+              if (k2 >= 0 && k2 < ie) { k2 = dL.indexOf('<ParaValue>', k2) + 11; sp[dL.slice(k2, dL.indexOf('<', k2))] = v; }
+            }
+            for (const m in S.cls) if (/^eth\d+$/i.test(S.cls[m].ifc || '')) S.cls[m].phy = sp['LAN' + S.cls[m].ifc.slice(3)] ?? sp[S.cls[m].ifc] ?? 0;
+          }
         }
         if (!S.oDC) return;
         for (const m in S.cls) {
@@ -859,13 +878,13 @@ let _io = null;
         catch (e) { console.warn("[哥哥科技] RSSI 拉取失败:", e.message); }
       }
       async function fPHY() {
-        try { const r = await fetch(`/?_type=vueData&_tag=vue_internet_ethport_data&_=${Date.now()}`); if (r.ok) uPHY(parseXml(await r.text(), "OBJ_ETHPORT_INFO_ID")); }
+        try { const r = await fetch(`/?_type=vueData&_tag=vue_internet_ethport_data&_=${Date.now()}`); if (r.ok) uPHY(await r.text()); }
         catch (e) { console.warn("[哥哥科技] PHY 拉取失败:", e.message); }
       }
   // ---- WAN 总速率曲线（环形缓冲 + canvas，可拖动缩放）----
       function 记总速率图(u, d) {
         u = u || 0; d = d || 0;
-        if (!(S.总图点数 & 8191) && S.总图点数 && CONFIG.WAN速率序列自动导出) { wa ||= document.createElement('a'); const t = Date.now(); wu && URL.revokeObjectURL(wu); wa.href = wu = URL.createObjectURL(new Blob([`\uFEFF时间戳毫秒,${t}\n采样间隔秒,${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}\n上行bit/s,${S.总上行图.join()}\n下行bit/s,${S.总下行图.join()}`], {type: 'text/csv;charset=utf-8;'})); wa.download = `哥哥科技_WAN速率序列_${t}.csv`; wa.click(); }
+        if (!(S.总图点数 & 8191) && S.总图点数 && CONFIG.WAN速率序列自动导出) { wa ||= document.createElement('a'); const t = Date.now(); wu && URL.revokeObjectURL(wu); wa.href = wu = URL.createObjectURL(new Blob([`\uFEFF时间戳毫秒,${t}\n采样间隔秒,${_bAct ? CONFIG.wanRefreshInterval : 3}\n上行bit/s,${S.总上行图.join()}\n下行bit/s,${S.总下行图.join()}`], {type: 'text/csv;charset=utf-8;'})); wa.download = `哥哥科技_WAN速率序列_${t}.csv`; wa.click(); }
         S.总上行图[S.总图点数 & 8191] = u; S.总下行图[S.总图点数 & 8191] = d; S.总图点数++; // 环形缓冲容量，必须是2的次方（下标用 & 取模）
         if (u > S.wMaxU) S.wMaxU = u; if (d > S.wMaxD) S.wMaxD = d;
         if (u > 0 && u < S.wMinU) S.wMinU = u; if (d > 0 && d < S.wMinD) S.wMinD = d;
@@ -878,7 +897,7 @@ let _io = null;
         box.innerHTML = '<canvas></canvas><div class="gege-chart-head"><b data-gc="meta"></b><span data-gc="range"></span></div><div class="gege-chart-foot"><span class="gc-up" data-gc="up"></span><span class="gc-down" data-gc="down"></span><span class="gc-extra" data-gc="extra"></span></div><div class="gege-chart-resize" title="缩放"></div>';
         bd.appendChild(box); bd._chart = box;
         box._cv = box.querySelector('canvas'); box._cx = box._cv.getContext('2d'); box._mu = box._md = box._nu = box._nd = -1; box._lp = -1;
-        box._gcMeta = box.querySelector('[data-gc="meta"]'); box._gcRange = box.querySelector('[data-gc="range"]'); box._gcUp = box.querySelector('[data-gc="up"]'); box._gcDown = box.querySelector('[data-gc="down"]'); box._gcExtra = box.querySelector('[data-gc="extra"]');
+        box._gcMeta = tN(box.querySelector('[data-gc="meta"]')); box._gcRange = box.querySelector('[data-gc="range"]'); box._gcRangeT = tN(box._gcRange); box._gcUp = tN(box.querySelector('[data-gc="up"]')); box._gcDown = tN(box.querySelector('[data-gc="down"]')); box._gcExtra = tN(box.querySelector('[data-gc="extra"]'));
         // '拖动中' 移动整个图；'缩' 拖右下角缩放，缩放时用 rAF 合并重绘，避免一次 pointermove 画一次
         const 图表起手 = (e, 图表模式) => { e.preventDefault(); S.拖动图表 = { 图表模式, x: e.clientX, y: e.clientY, l: box.offsetLeft, t: box.offsetTop, w: box.offsetWidth, h: box.offsetHeight }; box.setPointerCapture?.(e.pointerId); };
         box.addEventListener('pointerdown', e => { if (!e.target.classList.contains('gege-chart-resize')) 图表起手(e, '拖动中'); });
@@ -899,13 +918,13 @@ let _io = null;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
         // 文字：采样信息、峰谷值、最新值、均值
-        tN(box._gcMeta).nodeValue = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
+        box._gcMeta.nodeValue = `采样:${_bAct ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
         if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
           box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
-          tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
+          box._gcRangeT.nodeValue = box._gcRange.title = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
         }
-        tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`; // 每次采样几乎都变，直接写
-        tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
+        box._gcUp.nodeValue = `发 ${n ? fBy(S.总上行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`; // 每次采样几乎都变，直接写
+        box._gcDown.nodeValue = `收 ${n ? fBy(S.总下行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
         if (box._cv.width !== (W * R | 0) || box._cv.height !== (H * R | 0)) { box._cv.width = W * R | 0; box._cv.height = H * R | 0; box._cv.style.width = '100%'; box._cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return; // 满点后按像素桶降频重绘折线，文字照常每帧更新
         box._lp = S.总图点数;
@@ -942,7 +961,7 @@ let _io = null;
         for (let i = 7; i--; ) { x.moveTo(34 + gw * i / 6, 20); x.lineTo(34 + gw * i / 6, H - 25); }
         x.stroke();
         x.setLineDash(DASH_0);
-        tN(box._gcExtra).nodeValue = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
+        box._gcExtra.nodeValue = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
         if (!n) return;
         const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = (H - 45) / ym, yb = H - 25;
         x.lineWidth = 2.4;
@@ -1076,7 +1095,7 @@ let _io = null;
       // 最近 8 帧（8 × 采样周期秒）内 WAN 累计量的增量 → 平均速率，供火花线定标
       // 火花线只是视觉 UI，不影响任何真实流量统计，本质属于视觉/文字功夫，不做“刷新间隔设成小于 1 秒”的防呆，坚决保留位运算 << 3；下面比值同理坚守 | 0，不换 Math.floor
       // 这是V8/JIT，不是AOT！我是极端性能主义！
-      const wi = (window.gegeBActivated ? CONFIG.wanRefreshInterval : 3) << 3;
+      const wi = (_bAct ? CONFIG.wanRefreshInterval : 3) << 3;
       S.aWu = (S.wTotUp - (S.lwTU || S.wTotUp)) / wi; S.lwTU = S.wTotUp; S.aWd = (S.wTotDn - (S.lwTD || S.wTotDn)) / wi; S.lwTD = S.wTotDn;
         if (S.hasW2) { // 双 WAN：主线 / 次线的流量倍数（这个分支更新缓存）
             S.cRT = `<span style="font-weight: bold;"><span class="c-up">${fR(S.w2TotUp > 0 ? (S.wTotUp / S.w2TotUp) : (S.wTotUp > 0 ? Infinity : 0))}</span>，<span class="c-down">${fR(S.w2TotDn > 0 ? (S.wTotDn / S.w2TotDn) : (S.wTotDn > 0 ? Infinity : 0))}</span></span>`;
@@ -1128,11 +1147,15 @@ let _io = null;
             };
         } }
 
-    // ---- 2. 建立并挂载看板 ----
-    // bVD 整体重写 innerHTML 后看板被摘下，在 rAF 内接回新锚点（排在 bVD 的 rAF 之后，避免刚挂上又被 innerHTML 摘掉）
-    const iPO = (S.ol ||= document.getElementById('gege-global-overlay')) && S.ol.style.display === 'block';
-    // 重建「MAC → 设备卡片」索引：原生页面从官方卡片的 .dev-number 文本里抠 MAC，自家面板直接读 data 属性
-    requestAnimationFrame(() => {
+    // ---- 2. 建立并挂载看板（复用模块级 _flushUI + cancelAnimationFrame 合帧：前台零每帧闭包分配，后台挂机零积压且永远排在 bVD 之后）----
+    _uiP.bd = bd; _uiP.iPO = (S.ol ||= document.getElementById('gege-global-overlay')) && S.ol.style.display === 'block';
+    _uiP.wU = wU; _uiP.wD = wD; _uiP.sU = sU; _uiP.sD = sD; _uiP.hpU = hpU; _uiP.hpD = hpD; _uiP.abU = abU; _uiP.abD = abD; _uiP.curHpU = curHpU; _uiP.curHpD = curHpD; _uiP.tot_cU = tot_cU; _uiP.tOD = tOD; _uiP.cArr = cArr;
+    if (_rafId) cancelAnimationFrame(_rafId);
+    _rafId = requestAnimationFrame(_flushUI);
+  }
+  function _flushUI() {
+    _rafId = 0;
+    const bd = _uiP.bd, iPO = _uiP.iPO, wU = _uiP.wU, wD = _uiP.wD, sU = _uiP.sU, sD = _uiP.sD;
       if (iPO) {
         if (!bd.parentNode || S._domRebuilt) { const ac = document.getElementById('gege-board-anchor'); if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac); }
       }
@@ -1173,10 +1196,10 @@ let _io = null;
         if (bn[3] !== S.lTotDn) { bn[3] = S.lTotDn; tN(g['gb-lan-down-vol']).nodeValue = `🔽 ${fV(S.lTotDn)}`; }
         if (bn[4] !== S.wTotUp) { bn[4] = S.wTotUp; tN(g['gb-wan-up-vol']).nodeValue = `🔼 ${fV(S.wTotUp)}`; }
         if (bn[5] !== S.wTotDn) { bn[5] = S.wTotDn; tN(g['gb-wan-down-vol']).nodeValue = `🔽 ${fV(S.wTotDn)}`; }
-        if (bn[6] !== hpU) { bn[6] = hpU; tN(g['gb-int-up-vol']).nodeValue = `🔼 ${fV(hpU)}`; }
-        if (bn[7] !== hpD) { bn[7] = hpD; tN(g['gb-int-down-vol']).nodeValue = `🔽 ${fV(hpD)}`; }
-        if (bn[8] !== abU) { bn[8] = abU; tN(g['gb-abs-up-vol']).nodeValue = `🔼 ${fV(abU)}`; }
-        if (bn[9] !== abD) { bn[9] = abD; tN(g['gb-abs-down-vol']).nodeValue = `🔽 ${fV(abD)}`; }
+        if (bn[6] !== _uiP.hpU) { bn[6] = _uiP.hpU; tN(g['gb-int-up-vol']).nodeValue = `🔼 ${fV(_uiP.hpU)}`; }
+        if (bn[7] !== _uiP.hpD) { bn[7] = _uiP.hpD; tN(g['gb-int-down-vol']).nodeValue = `🔽 ${fV(_uiP.hpD)}`; }
+        if (bn[8] !== _uiP.abU) { bn[8] = _uiP.abU; tN(g['gb-abs-up-vol']).nodeValue = `🔼 ${fV(_uiP.abU)}`; }
+        if (bn[9] !== _uiP.abD) { bn[9] = _uiP.abD; tN(g['gb-abs-down-vol']).nodeValue = `🔽 ${fV(_uiP.abD)}`; }
         // 实时占比：LAN 速率代数和 / 线路速率（取物理口与逻辑 WAN 中较大的）
         const kPU0 = (((sU * 1000) / (Math.max(Phys.wU || 0, wU || 0) || Infinity) || 0) + .5) | 0;
         if (bn[10] !== kPU0) { bn[10] = kPU0; tN(g['gb-perc-up']).nodeValue = `🔼 ${(kPU0 / 10) | 0}.${kPU0 % 10}%`; }
@@ -1217,8 +1240,8 @@ let _io = null;
             bn[12] = 1;
         }
         if (g['gb-ratio-display']) { // 只有紧凑 / 平铺布局里才有这几个节点
-          if (bn[19] !== curHpU) { bn[19] = curHpU; tN(g['gb-cur-up-vol']).nodeValue = `🔼 ${fV(curHpU)}`; }
-          if (bn[20] !== curHpD) { bn[20] = curHpD; tN(g['gb-cur-down-vol']).nodeValue = `🔽 ${fV(curHpD)}`; }
+          if (bn[19] !== _uiP.curHpU) { bn[19] = _uiP.curHpU; tN(g['gb-cur-up-vol']).nodeValue = `🔼 ${fV(_uiP.curHpU)}`; }
+          if (bn[20] !== _uiP.curHpD) { bn[20] = _uiP.curHpD; tN(g['gb-cur-down-vol']).nodeValue = `🔽 ${fV(_uiP.curHpD)}`; }
           if (g['gb-wan-zero-up']) {
               if (bn[21] !== S.wZEU) { bn[21] = S.wZEU; tN(g['gb-wan-zero-up']).nodeValue = !S.wZEU ? '' : fSV(S.wZEU); }
               if (bn[22] !== S.wZED) { bn[22] = S.wZED; tN(g['gb-wan-zero-down']).nodeValue = !S.wZED ? '' : fSV(S.wZED); }
@@ -1230,10 +1253,9 @@ let _io = null;
       // 刷新每张设备卡片：在线时长 / 上行流量条 / 零估算角标 / 占比条 / 下行流量条 / 实时网速条。
       // 所有找到过的子节点都缓存在 it._gege 里；数值没变的文字不重写，减少 DOM 写入。
       // 百分比统一用“一位小数的整数键”（percent × 10 四舍五入）判断是否变化
-      S._lA = [tot_cU, tOD, sU, sD, cArr];
-      _paintCards(tot_cU, tOD, sU, sD, cArr);
+      S._lA = [_uiP.tot_cU, _uiP.tOD, sU, sD, _uiP.cArr];
+      _paintCards(_uiP.tot_cU, _uiP.tOD, sU, sD, _uiP.cArr);
       if (bd.parentNode) 画总速率图(bd); // 放在所有文字写完之后：读画布尺寸只触发一次排版
-    });
   }
 
   function _paintCards(tot_cU, tOD, sU, sD, cArr) {
@@ -1256,7 +1278,7 @@ let _io = null;
           cache.devIntro.appendChild(cache.upBox);
         }
         if (cache.vIU !== cS.intUp || cache.vOU !== cC.offUp) { cache.vIU = cS.intUp; cache.vOU = cC.offUp; (cache.upVol ??= tN(cache.upBox.querySelector('.v-vol'))).nodeValue = fVD(cS.intUp, cC.offUp); }
-        if (cache.kU !== ((cS.qU * inv_tot_cU * 10 + .5) | 0)) { cache.kU = (cS.qU * inv_tot_cU * 10 + .5) | 0; (cache.upPct ??= tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cS.qU * inv_tot_cU > 100 ? 1 : cS.qU * inv_tot_cU * 0.01})`; }
+        if (cache.kU !== ((cS.qU * inv_tot_cU * 10 + .5) | 0)) { cache.kU = (cS.qU * inv_tot_cU * 10 + .5) | 0; (cache.upPct ??= tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kU > 1000 ? 1 : cache.kU * .001})`; }
       }
       if ((cache.info ??= it.querySelector('.info'))) { // 中栏：零估算角标、上下行占比条、下行流量
         if ((cache.ipNode ??= cache.info.querySelector('.dev-ip'))) {
@@ -1267,7 +1289,7 @@ let _io = null;
             cache.ipNode.appendChild(cache.zBadge);
           }
           // 零估算累计不足 6 次时不显示，避免偶发的起跳干扰观感
-          if (cache.zK !== (cS.zUC + cS.zDC < 6 ? 0 : cS.zUC + cS.zDC)) { cache.zK = cS.zUC + cS.zDC < 6 ? 0 : cS.zUC + cS.zDC; tN(cache.zBadge).nodeValue = cache.zK < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC || 0},${cS.zDC || 0}`; }
+          if (cache.zK !== (cS.zUC + cS.zDC < 6 ? 0 : cS.zUC + cS.zDC)) { cache.zK = cS.zUC + cS.zDC < 6 ? 0 : cS.zUC + cS.zDC; tN(cache.zBadge).nodeValue = cache.zK < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC},${cS.zDC}`; }
         }
         if (!(cache.rBox ??= cache.info.querySelector('.gege-ratio-box'))) { // 第一次：隐藏官方多余的 IP / MAC 行，换成我们的占比盒
           Array.from(cache.info.querySelectorAll('.dev-ip:not(.gege-box *)')).slice(1).forEach(n => { n.style.display = 'none'; });
@@ -1276,8 +1298,7 @@ let _io = null;
           cache.rBox.innerHTML = `<div class="gege-ratio-top"><span class="v-port"></span><span class="v-interval" style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: normal; font-size: 12.5px; opacity: 0.75; letter-spacing: 0.5px;"><span class="c-up"></span><span style="color:#666; margin:0 3px;">，</span><span class="c-down"></span></span><span class="v-rt-pct"></span></div><div class="gege-ratio-bar"><div class="gege-ratio-bar-inner"></div></div>`;
           cache.info.appendChild(cache.rBox);
         }
-        const pt = CONFIG.portMap[cC.iface] || cC.iface || "未知";
-        if (cache.pt !== pt) { cache.pt = pt; (cache.rBoxPort ??= tN(cache.rBox.querySelector('.v-port'))).nodeValue = pt; }
+        if (cache.ifc !== cC.iface) { cache.ifc = cC.iface; (cache.rBoxPort ??= tN(cache.rBox.querySelector('.v-port'))).nodeValue = CONFIG.portMap[cC.iface] || cC.iface || "未知"; }
         if (cache.qU !== cS.qU || cache.qD !== cS.qD) {
           if (cache.qU !== cS.qU) { cache.qU = cS.qU; (cache.rBoxUp ??= tN(cache.rBox.querySelector('.v-interval .c-up'))).nodeValue = fSV(cS.qU); }
           if (cache.qD !== cS.qD) { cache.qD = cS.qD; (cache.rBoxDn ??= tN(cache.rBox.querySelector('.v-interval .c-down'))).nodeValue = fSV(cS.qD); }
@@ -1294,7 +1315,7 @@ let _io = null;
             tC = `${(kB / 10) | 0}.${kB % 10}%`;
           }
           if (cache.kC !== tC || cache.kCol !== tCol) { cache.kC = tC; cache.kCol = tCol; tN(cache.rtPct ??= cache.rBox.querySelector('.v-rt-pct')).nodeValue = tC; cache.rtPct.style.color = tCol; }
-          if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= cache.rBox.querySelector('.gege-ratio-bar-inner')).style.transform = `scaleX(${bR > 100 ? 1 : bR * 0.01})`; }
+          if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= cache.rBox.querySelector('.gege-ratio-bar-inner')).style.transform = `scaleX(${kB > 1000 ? 1 : kB * .001})`; }
         }
         if (!(cache.dBox ??= cache.info.querySelector('.gege-down-box'))) {
           cache.dBox = document.createElement('div'); cache.dBox.className = 'gege-down-box';
@@ -1302,7 +1323,7 @@ let _io = null;
           cache.info.appendChild(cache.dBox);
         }
         if (cache.vID !== cS.intDn || cache.vOD !== cC.offDn) { cache.vID = cS.intDn; cache.vOD = cC.offDn; (cache.dBoxVol ??= tN(cache.dBox.querySelector('.v-vol'))).nodeValue = fVD(cS.intDn, cC.offDn); }
-        if (cache.kD !== (((cC.offDn || 0) * inv_tOD * 10 + .5) | 0)) { cache.kD = ((cC.offDn || 0) * inv_tOD * 10 + .5) | 0; (cache.dBoxPct ??= tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${(cC.offDn || 0) * inv_tOD > 100 ? 1 : (cC.offDn || 0) * inv_tOD * 0.01})`; }
+        if (cache.kD !== (((cC.offDn || 0) * inv_tOD * 10 + .5) | 0)) { cache.kD = ((cC.offDn || 0) * inv_tOD * 10 + .5) | 0; (cache.dBoxPct ??= tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kD > 1000 ? 1 : cache.kD * .001})`; }
       }
       if ((cache.speed ??= it.querySelector('.speed'))) { // 右栏：实时网速条（左：速率，中：火花线，右：占 LAN 总速率的百分比）
         if (!(cache.enh ??= cache.speed.querySelector('.zte-enhance-speed'))) {
@@ -1318,9 +1339,9 @@ let _io = null;
         const spU = mxU < 4 ? '                ' : getSpark(cS.hU, cS.hIdx, mxU > clU0 ? mxU : clU0), spD = mxD < 4 ? '                ' : getSpark(cS.hD, cS.hIdx, mxD > clD0 ? mxD : clD0);
         if (cache.spU !== spU) { cache.spU = spU; (cache.bUSpk ??= tN(cache.bU.querySelector('.v-spark'))).nodeValue = spU; }
         if (cache.spD !== spD) { cache.spD = spD; (cache.bDSpk ??= tN(cache.bD.querySelector('.v-spark'))).nodeValue = spD; }
-        if (cache.kPU !== ((cC.upRate * inv_sU * 10 + .5) | 0)) { cache.kPU = (cC.upRate * inv_sU * 10 + .5) | 0; cache.bU.style.setProperty('--p-up', cC.upRate * inv_sU > 100 ? 1 : cC.upRate * inv_sU * 0.01); (cache.bUPct ??= tN(cache.bU.querySelector('.v-pct'))).nodeValue = `${(cache.kPU / 10) | 0}.${cache.kPU % 10}%`; }
+        if (cache.kPU !== ((cC.upRate * inv_sU * 10 + .5) | 0)) { cache.kPU = (cC.upRate * inv_sU * 10 + .5) | 0; cache.bU.style.setProperty('--p-up', cache.kPU > 1000 ? 1 : cache.kPU * .001); (cache.bUPct ??= tN(cache.bU.querySelector('.v-pct'))).nodeValue = `${(cache.kPU / 10) | 0}.${cache.kPU % 10}%`; }
         if (cache.rU !== cC.upRate) { cache.rU = cC.upRate; (cache.bUVal ??= tN(cache.bU.querySelector('.v-val'))).nodeValue = `🔼 ${fBy(cC.upRate)}`; }
-        if (cache.kPD !== ((cC.dnRate * inv_sD * 10 + .5) | 0)) { cache.kPD = (cC.dnRate * inv_sD * 10 + .5) | 0; cache.bD.style.setProperty('--p-down', cC.dnRate * inv_sD > 100 ? 1 : cC.dnRate * inv_sD * 0.01); (cache.bDPct ??= tN(cache.bD.querySelector('.v-pct'))).nodeValue = `${(cache.kPD / 10) | 0}.${cache.kPD % 10}%`; }
+        if (cache.kPD !== ((cC.dnRate * inv_sD * 10 + .5) | 0)) { cache.kPD = (cC.dnRate * inv_sD * 10 + .5) | 0; cache.bD.style.setProperty('--p-down', cache.kPD > 1000 ? 1 : cache.kPD * .001); (cache.bDPct ??= tN(cache.bD.querySelector('.v-pct'))).nodeValue = `${(cache.kPD / 10) | 0}.${cache.kPD % 10}%`; }
         if (cache.rD !== cC.dnRate) { cache.rD = cC.dnRate; (cache.bDVal ??= tN(cache.bD.querySelector('.v-val'))).nodeValue = `🔽 ${fBy(cC.dnRate)}`; }
       }
     }
@@ -1338,12 +1359,12 @@ let _io = null;
         (['wl0', 'wlan0', 'wlan1', 'wl1'].includes(e.iface) ? h2 // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
           : ['wlan5', 'wl4', 'wlan4', 'wl3', 'wlan3'].includes(e.iface) ? h52
           : (e.iface === 'wl2' || e.iface === 'wlan2' || e.iface === 'wl5' || (/w/i.test(e.iface) && !/wan/i.test(e.iface))) ? h58
-          : hW).push(`<div class="col-md-12 col-xs-12 config-item gege-list-item${window.gegeRenderedMacs.size && !window.gegeRenderedMacs.has(e.m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${e.m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(e.name || '未知设备')}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${fOT(e.onSec)}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(e.ip || '')}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${e.m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`);
+          : hW).push(`<div class="col-md-12 col-xs-12 config-item gege-list-item${_rMacs.size && !_rMacs.has(e.m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${e.m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(e.name || '未知设备')}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${fOT(e.onSec)}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(e.ip || '')}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${e.m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`);
       }
-      join = !window.gegeRenderedMacs.size ? 0 : join ? 1 : (h2.length + h52.length + h58.length + hW.length < window.gegeRenderedMacs.size ? -1 : 0);
+      join = !_rMacs.size ? 0 : join ? 1 : (h2.length + h52.length + h58.length + hW.length < _rMacs.size ? -1 : 0);
       // Mesh 适配徽标：隐藏设备里存在“不是 Mesh 子节点”的（mesh 字段显式为 false）就显示“全面适配”；旧徽标要在 innerHTML 被替换之前读，显示过“全面适配”就不再降级
       requestAnimationFrame(() => {
-        ol.innerHTML = `<div style="padding: 20px; max-width: 1580px; margin: 0 auto; min-height: 100%;"><div id="gege-board-anchor"></div><div id="config-list" class="config-list gege-list-container"><div class="gege-section"><div class="config-title">有线设备${(window.gegeHiddenDevices && Object.keys(window.gegeHiddenDevices).length > 0) ? `<span id="gege-mesh-badge" style="color: #ff4c00; font-size: 13px; font-weight: normal; margin-left: 10px; font-family: Consolas;">(哥哥科技：${ol.querySelector('#gege-mesh-badge')?.textContent === '(哥哥科技：Mesh全面适配)' || Object.values(window.gegeHiddenDevices).some(d => d?.mesh === false) ? 'Mesh全面适配' : '智能Mesh适配'})</span>` : ''}</div>${hW.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.8GHz':'5.2GHz'}）</div>${h52.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.2GHz':'5.8GHz'}）</div>${h58.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（2.4GHz）</div>${h2.join('')||'<div class="gege-empty-state">没有连接设备</div>'}
+        ol.innerHTML = `<div style="padding: 20px; max-width: 1580px; margin: 0 auto; min-height: 100%;"><div id="gege-board-anchor"></div><div id="config-list" class="config-list gege-list-container"><div class="gege-section"><div class="config-title">有线设备${(_hid && Object.keys(_hid).length > 0) ? `<span id="gege-mesh-badge" style="color: #ff4c00; font-size: 13px; font-weight: normal; margin-left: 10px; font-family: Consolas;">(哥哥科技：${ol.querySelector('#gege-mesh-badge')?.textContent === '(哥哥科技：Mesh全面适配)' || Object.values(_hid).some(d => d?.mesh === false) ? 'Mesh全面适配' : '智能Mesh适配'})</span>` : ''}</div>${hW.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.8GHz':'5.2GHz'}）</div>${h52.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.2GHz':'5.8GHz'}）</div>${h58.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（2.4GHz）</div>${h2.join('')||'<div class="gege-empty-state">没有连接设备</div>'}
         </div><div style="margin-top: 25px; padding-top: 15px; border-top: 1px dashed #eee; text-align: center; font-family: Consolas, 'Microsoft YaHei', sans-serif;"><div style="font-size: 11.5px; color: #777; font-style: italic; margin-bottom: 8px;">“在一个文明社会，干净的、不被监视与吸血的网络，是我们每个人的基本权利。”　<a href="https://github.com/ucxn/Bro-Stat/blob/main/.github/Install.md#安卓客户端" target="_blank" style="color: #e53935; font-style: normal; text-decoration: underline;">点击下载/了解 APP</a></div><div style="font-size: 10.5px; color: #999; line-height: 1.3; margin-bottom: 8px;">本交互式界面为“哥哥科技”范文；分享请使用官方链接，仅对尊重署名且持续保留者开放源代码，按“原样”免费提供，不对其适用性、稳定性、精密度或任何商业场景的合规性作任何担保。<a href="https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE.markdown" target="_blank" style="color: #777; text-decoration: underline;">分享/查看许可证</a><br>协议规定：基于本文的任何修改均不得移除本界面的署名，也不得弱化“显示的程度”。保持显著GUI署名、原样保留全文中所有“哥哥科技”样式完全不变且轻松可见，是使用任意文本码的合法性的前置条件。
         </div><div style="font-size:12px;color:#555;"><svg xmlns="http://www.w3.org/2000/svg" width="110" height="18" viewBox="0 0 122 20" role="img" aria-label="Brother 哥哥设计" style="vertical-align:middle;margin-right:6px"><defs><linearGradient id="bg1" x2="0" y2="1"><stop stop-color="#4b4b4b"/><stop offset=".5" stop-color="#333"/><stop offset="1" stop-color="#1f1f1f"/></linearGradient><linearGradient id="bg2" x2="0" y2="1"><stop stop-color="#52d58c"/><stop offset=".52" stop-color="#31bc71"/><stop offset="1" stop-color="#218b50"/></linearGradient><linearGradient id="sh" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset=".46" stop-opacity="0"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="c"><rect width="122" height="20" rx="4"/></clipPath></defs><g clip-path="url(#c)"><path fill="url(#bg1)" d="M0 0h24v20H0z"/><path fill="url(#bg2)" d="M24 0h98v20H24z"/><path fill="url(#sh)" d="M0 0h122v20H0z"/></g><g transform="translate(4 2)"><rect width="15" height="15" rx=".6" fill="#fff"/><rect x="1" y="1" width="13" height="13" fill="#58d18d"/><path fill="#fff" d="M1 1h7v7z"/><path fill="#32bf70" d="M8 1h6v13H8z"/><path fill="#1ba856" d="M1 14h7V8l6 6z"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="73" y="15" fill="#000" fill-opacity=".28">Broware BY NC</text><text x="73" y="14">Broware BY NC</text></g></svg>
 		<a href="https://github.com/ucxn/ZTE-Stat_Max" target="_blank" style="color:#0059fa;text-decoration:none;font-weight:bold;">ZTE-Stat_Max 增强组件</a> <span title="定稿时间：2026-12.29 15时&#10;体裁设计：哥哥科技 BroTech&#10;Bilibili UID：501430041&#10;QQ群：680464365" style="cursor:help; border-bottom:1px dotted #ccc; font-family:Consolas;">${版本号}</span> | Copyright &copy; 2026 <a href="https://www.bilibili.com/video/BV1PtR7B8ECC" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">哥哥科技</a> (BroTech)<span style="color: #888; font-weight: normal;">&nbsp;&nbsp;朋友：<a href="https://space.bilibili.com/544253177" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">明明不远</a><span style="color: #888; font-weight: normal;"> | 保留所有权利</span>&nbsp;&nbsp;<a href="https://scriptcat.org/zh-CN/script-show-page/6194" target="_blank" style="color: #666; text-decoration: none;">点此分享</a>&nbsp;&nbsp;闲鱼友链：<a href="https://www.goofish.com/personal?userId=2216485229713" target="_blank" style="color: #0059fa; text-decoration: none; font-weight: bold;">音像闲置好物</a></div></div></div></div>`;
@@ -1382,7 +1403,7 @@ let _io = null;
     let o = document.getElementById('gege-global-overlay');
     const aT = document.querySelector('#gege-menu-wrapper a'),
       lT = document.querySelector('#gege-menu-wrapper li'),
-      首次启动 = !window.gegeBActivated;
+      首次启动 = !_bAct;
     if (!(fS !== null ? fS : !(o && o.style.display === 'block'))) {
       if (lT) {
         lT.classList.remove(
@@ -1412,7 +1433,7 @@ let _io = null;
     o.style.display = 'block';
     S.lTick = 0;
     if (首次启动) {
-      window.gegeBActivated = !0;
+      _bAct = window.gegeBActivated = !0;
       XMLHttpRequest.prototype.open = oOp;
       // 面板第一次激活：关掉空闲期的定时器（改由 B 引擎接管），启动物理网口、外网计数器、信道探测与熔断监视
       // 点火：A 引擎在点开面板前只记了逻辑 WAN，这里归零，让它和物理口、外网计数器、LAN 积分同一个起点。整个页面周期只来一次。
@@ -1553,14 +1574,14 @@ let _io = null;
   // ---- 物理网口探针 ----
   // 注意方向：路由器“发送”= 设备下载，“接收”= 设备上传；WAN 口则正好相反（发送 = 上传）
   window.gegePortTimer = null;
-  let fPPRunning = !1;
+  let fPPRunning = !1, _phyTick = 0;
   function uPP(id, dn, u, n) { // 单口入账/拔线归零（拔线传 dn=0,u=0 复用同一套梯形公式，零重复逻辑，会被 V8 完整内联）
     if (!id) return;
     if (id === Phys._wID) {
       if (!Phys.lT) Phys.lT = n;
       else if (Phys.wU !== u || Phys.wD !== dn) {
-        if (Phys.wU > 0) { Phys.tU += (Phys.wU + u) * (n - Phys.lT) * 0.0005; } else if (u > 0) { Phys.tU += u * 0.5 * CONFIG.portInterval; Phys.zEU = (Phys.zEU || 0) + u * 0.5 * CONFIG.portInterval; Phys.zEUC = (Phys.zEUC || 0) + 1; }
-        if (Phys.wD > 0) { Phys.tD += (Phys.wD + dn) * (n - Phys.lT) * 0.0005; } else if (dn > 0) { Phys.tD += dn * 0.5 * CONFIG.portInterval; Phys.zED = (Phys.zED || 0) + dn * 0.5 * CONFIG.portInterval; Phys.zEDC = (Phys.zEDC || 0) + 1; }
+        if (Phys.wU > 0) { Phys.tU += (Phys.wU + u) * (n - Phys.lT) * 0.0005; } else if (u > 0) { Phys.tU += u * 0.5 * CONFIG.portInterval; Phys.zEU += u * 0.5 * CONFIG.portInterval; Phys.zEUC++; }
+        if (Phys.wD > 0) { Phys.tD += (Phys.wD + dn) * (n - Phys.lT) * 0.0005; } else if (dn > 0) { Phys.tD += dn * 0.5 * CONFIG.portInterval; Phys.zED += dn * 0.5 * CONFIG.portInterval; Phys.zEDC++; }
         Phys.lT = n;
       }
       Phys.wU = u; Phys.wD = dn;
@@ -1582,6 +1603,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       const r = await fetch(`/?_type=vueData&_tag=vue_internet_ethport_data&_=${Date.now()}`);
       if (!r.ok) return;
       const n = performance.now(), txt = await r.text(); // 响应头到达即取时间，和外网计数器同口径
+      if (!(_phyTick++ & 255) && S.ol?.style.display === 'block') uPHY(txt); // 顺手用现成文本刷新网口协商速率，省掉重复打向路由器的 fPHY() 请求
       if (!Phys._pM) { // 终生只解析一次字典并探测布局，零 GC；首包为空就下一秒再来
         const pI = parseXml(txt, "OBJ_ETHPORT_INFO_ID");
         if (pI.length) {
@@ -1691,45 +1713,41 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
     } catch (e) {console.warn(e);}
     finally { fWCRunning = !1; }
   }
-  window.gegeBActivated = !1;
-  window.gegeEngineRunning = !1;
-  window.gegeLastDevCount = -1;
-  window.gegeLastMeshDevCount = -1;
-  window.gegeHiddenDevices = {};
   window.gegeTimerStarted = !1;
   window.gegeSyncAnchor = 0;
   window.gegeTickCount = 0;
   window.gegeMasterTimer = null;
   let bigReq = null; // 合并并发请求：同一时刻只发一个
   // ---- Mesh “大包”接口：一次性拿到所有设备（含官方列表里看不到的 Mesh 子节点设备）----
-  // 同时顺便刷新 RSSI 与上联节点；并和官方列表对比，找出“官方看不到”的设备记入 gegeHiddenDevices。
+  // 同时顺便刷新 RSSI 与上联节点；走精简 12 字段 RX_LAN_RSSI（跳过大包里无用的速率/字节/时长字段）。
   async function getBigLan() {
     if (!bigReq) bigReq = (async () => {
       const liR = await fetch(`/?_type=vueData&_tag=localnet_lan_info_lua&_=${Date.now()}`);
       if (!liR.ok) throw new Error(`HTTP ${liR.status}`);
       const liT = await liR.text();
       if (!liT.includes('<OBJ_LAN_INFO_ID>')) throw new Error("OBJ_LAN_INFO_ID 缺失");
-      const dL = parseXml(liT, "OBJ_LAN_INFO_ID", RX_BIG_LAN);
+      const dL = parseXml(liT, "OBJ_LAN_INFO_ID", RX_LAN_RSSI);
       uRSSI(dL);
-      if (typeof window.gegeLastLanFingerprint === 'string') {
-        const mS = new Set(window.gegeLastLanFingerprint ? window.gegeLastLanFingerprint.split('|') : []),
-          nHD = Object.create(null);
-        dL.forEach(d => {
+      if (typeof _lastLanFp === 'string') {
+        const nHD = Object.create(null);
+        for (let i = 0; i < dL.length; i++) {
+          const d = dL[i];
           if (d.Active === '1' && d.MACAddress && d.MACAddress !== "00:00:00:00:00:00") {
             const m = nM(d.MACAddress);
-            if (!mS.has(m)) { // 官方列表里已有的 MAC 之外的在线设备，就是“隐藏设备”
+            if (!_lastLanFp.includes(m)) { // 官方列表里已有的 MAC 之外的在线设备，就是“隐藏设备”（17 位定长 MAC 绝不跨 '|' 误匹配）
               nHD[m] = { name: d.DevName || d.HostName || d.DisplayedPictureName || d.AliasName || "Mesh设备", iface: d.IFAliasName === 'SSID1' ? 'wl0' : d.IFAliasName === 'SSID5' ? 'wl4' : (d.Interface || ""), origMac: d.MACAddress, encMac: encodeURIComponent(d.MACAddress), mesh: d.DevMeshType === '3' };
             }
           }
-        });
-        const nk = Object.keys(nHD);
-        if (nk.sort().join('|') !== Object.keys(window.gegeHiddenDevices).sort().join('|') ||
-            Object.values(nHD).some(d => d?.mesh === false) !== Object.values(window.gegeHiddenDevices).some(d => d?.mesh === false)) {
-          window.gegeForceUIRedraw = !0;
-          if (nk.length > 0) console.log("🎯 [哥哥科技] 破甲弹命中！强制狙击名单:", nk);
         }
-        window.gegeHiddenDevices = nHD;
-        if (!nk.length) document.getElementById('gege-mesh-badge')?.remove();
+        let chg = 0, cnt = 0, oCnt = 0, nNonM = !1, oNonM = !1;
+        for (const k in nHD) { cnt++; if (nHD[k].mesh === !1) nNonM = !0; if (!_hid[k]) chg = 1; }
+        for (const k in _hid) { oCnt++; if (_hid[k]?.mesh === !1) oNonM = !0; }
+        if (chg || cnt !== oCnt || nNonM !== oNonM) {
+          _fRedraw = window.gegeForceUIRedraw = !0;
+          if (cnt > 0) console.log("🎯 [哥哥科技] 破甲弹命中！强制狙击名单:", Object.keys(nHD));
+        }
+        _hid = window.gegeHiddenDevices = nHD;
+        if (!cnt) document.getElementById('gege-mesh-badge')?.remove();
       }
       return dL;
     })().catch(e => {
@@ -1791,11 +1809,11 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
   // ---- B 引擎：一个节拍里把 WAN、LAN、Mesh 隐藏设备的数据凑齐，再交给 rSD ----
   // fW = false 时只刷新 LAN（WAN 沿用 rSD 上一次缓存的文本）
   async function eBET(fW = !0) {
-    if (window.gegeEngineRunning) return;
-    window.gegeEngineRunning = !0;
+    if (_engRun) return;
+    _engRun = window.gegeEngineRunning = !0;
     try {
       const ts = Date.now();
-      let wT = "", wST = null, cDC = window.gegeLastDevCount;
+      let wT = "", wST = null, cDC = _lastDevCnt;
       // ---- 1. WAN 文本，顺便取在线设备数 ----
       if (fW) {
         wT = await gWT();
@@ -1810,7 +1828,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       }
 
       // ---- 2. LAN 设备列表（非 Mesh 主线单遍解析直进 lT，零额外分支、零二次解析；大包与 Mesh 狙击仅在各自路径内按相同隐藏类结构并入 lT）----
-      let lT = null, lF = window.gegeLastLanFingerprint, lST = null;
+      let lT = null, lF = _lastLanFp, lST = null;
       if (CONFIG.forceMeshMode === 2) {
         const liR = await fetch(`/?_type=vueData&_tag=localnet_lan_info_lua&_=${ts}`);
         if (liR.ok) {
@@ -1834,7 +1852,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
               cI[m] = entry; sU += u; sD += dn;
             }
           });
-          window.gegeHiddenDevices = nHD;
+          _hid = window.gegeHiddenDevices = nHD;
           lF = mA.sort().join('|');
           lT = { cI, cArr, sU, sD, fp: lF };
         }
@@ -1847,7 +1865,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
         }
       }
       // ---- 3. 设备集合变化时，用官方拓扑接口核对 Mesh 子节点数量，必要时拉一次大包 ----
-      if (cDC !== window.gegeLastDevCount || lF !== window.gegeLastLanFingerprint) {
+      if (cDC !== _lastDevCnt || lF !== _lastLanFp) {
         if (CONFIG.forceMeshMode !== 2) {
           let mDC = null;
           try {
@@ -1856,36 +1874,36 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
               mDC = JSON.parse(await tR.text()).agentlay1?.reduce((s, a) => s + (+(a.accdevCount) || 0), 0) || 0;
             }
           } catch(e) {console.warn(`[哥哥科技] Mesh狙击失败`, e.message);}
-          window.gegeLastDevCount = cDC;
-          window.gegeLastLanFingerprint = lF;
+          _lastDevCnt = window.gegeLastDevCount = cDC;
+          _lastLanFp = window.gegeLastLanFingerprint = lF;
           if (mDC !== null) {
-            if (lF) for (const m in window.gegeHiddenDevices) if (lF.includes(m)) {
-              delete window.gegeHiddenDevices[m];
-              window.gegeForceUIRedraw = !0;
+            if (lF) for (const m in _hid) if (lF.includes(m)) {
+              delete _hid[m];
+              _fRedraw = window.gegeForceUIRedraw = !0;
             }
-            window.gegeLastMeshDevCount = mDC;
+            _lastMeshCnt = window.gegeLastMeshDevCount = mDC;
             if (mDC === 0) {
-              for (const m in window.gegeHiddenDevices) {
-                if (window.gegeHiddenDevices[m]?.mesh) {
-                  delete window.gegeHiddenDevices[m];
-                  window.gegeForceUIRedraw = !0;
+              for (const m in _hid) {
+                if (_hid[m]?.mesh) {
+                  delete _hid[m];
+                  _fRedraw = window.gegeForceUIRedraw = !0;
                 }
               }
             }
-            else if (mDC !== Object.values(window.gegeHiddenDevices).reduce((n, d) => n + (d?.mesh ? 1 : 0), 0)) await getBigLan(); // 数量对不上：拉一次大包重新识别
-            if (!Object.keys(window.gegeHiddenDevices).length) document.getElementById('gege-mesh-badge')?.remove();
+            else if (mDC !== Object.values(_hid).reduce((n, d) => n + (d?.mesh ? 1 : 0), 0)) await getBigLan(); // 数量对不上：拉一次大包重新识别
+            if (!Object.keys(_hid).length) document.getElementById('gege-mesh-badge')?.remove();
           }
         }
         else {
-          window.gegeLastDevCount = cDC;
-          window.gegeLastLanFingerprint = lF;
+          _lastDevCnt = window.gegeLastDevCount = cDC;
+          _lastLanFp = window.gegeLastLanFingerprint = lF;
         }
       }
-      // ---- 4. 逐个“狙击”隐藏设备：用按 MAC 查询的详情接口补上它们的速率，直接并入单遍解析结果（零假 XML 拼装与二次解析；非 Mesh 用户 gegeHiddenDevices 为空，零开销）----
+      // ---- 4. 逐个“狙击”隐藏设备：用按 MAC 查询的详情接口补上它们的速率，直接并入单遍解析结果（零假 XML 拼装与二次解析；非 Mesh 用户 _hid 为空，零开销）----
       if (CONFIG.forceMeshMode !== 2 && lT) {
-        for (const m in window.gegeHiddenDevices) {
+        for (const m in _hid) {
           try {
-            const mt = window.gegeHiddenDevices[m];
+            const mt = _hid[m];
             if (!mt?.origMac) continue;
             const sR = await fetch(`/?_type=vueData&_tag=localnet_lan_detailinfo_lua&MACAddress=${mt.encMac || encodeURIComponent(mt.origMac)}&_=${Date.now()}`);
             if (!sR.ok) continue;
@@ -1909,7 +1927,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       console.warn("[哥哥科技] B版主引擎中断(将重试):", e.message);
     }
     finally {
-      window.gegeEngineRunning = !1;
+      _engRun = window.gegeEngineRunning = !1;
     }
   }
   // ---[S]------------------------ 启动和循环 ------------------------
