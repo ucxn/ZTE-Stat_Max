@@ -343,8 +343,7 @@ const WAN_COMPAT = [
   const _macC = Object.create(null); let _macN = 0; // MAC 集合几乎固定，微型缓存免去每帧重复 trim/toLowerCase/replaceAll（快 约10.4 倍）
   function nM(m) {
     if (!m) return '';
-    const r = _macC[m];
-    if (r !== undefined) return r;
+    if (_macC[m] !== undefined) return _macC[m];
     if (!(++_macN & 255)) for (const k in _macC) delete _macC[k];
     return _macC[m] = m.trim().toLowerCase().replaceAll('-', ':');
   }
@@ -359,7 +358,8 @@ const WAN_COMPAT = [
   }
   const RX_BIG_LAN = /<ParaName>(Active|MACAddress|Rssi|ParentDeviceMac|ParentDeviceName|Interface|IFAliasName|DevName|HostName|DisplayedPictureName|AliasName|DevMeshType|IPAddress|UploadSpeed|DownloadSpeed|BytesSend|BytesReceived|OnlineTime|OnlineTimes)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
   const RX_LAN_RSSI = /<ParaName>(Active|MACAddress|Rssi|ParentDeviceMac|ParentDeviceName|Interface|IFAliasName|DevName|HostName|DisplayedPictureName|AliasName|DevMeshType)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
-  function parseXml(xmlStr, tag, rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g) {
+  const RX_ANY = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g; // 默认参数里的正则字面量每次调用都会新建一个 RegExp 对象；非标准固件的回退路径每帧都走这里
+  function parseXml(xmlStr, tag, rx = RX_ANY) {
     if (!xmlStr) return [];
     const a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
     if (a < 0 || b < 0) return [];
@@ -569,7 +569,7 @@ const WAN_COMPAT = [
           cS.upR = cS.dnR = 0;
         }
       }
-      if (S.ol?.style.display === 'block' && (iD || !S.ol.querySelector('.gege-list-item'))) {
+      if (S.ol?.style.display === 'block' && (iD || !S.pCA.length)) { // 名单没变时不再每帧 querySelector 遍历整块看板去找第一张卡；空名单照旧每帧重建以刷新提示区
         bVD(S.ol);
         _rMacs.clear(); for (let i = 0; i < S.pCA.length; i++) _rMacs.add(S.pCA[i].m);
         window.gegeForceUIRedraw = !1;
@@ -1154,9 +1154,9 @@ let _io = null;
       if (iPO) {
         if (!bd.parentNode || S._domRebuilt) { const ac = document.getElementById('gege-board-anchor'); if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac); }
       }
-      else {
+      else if (!bd.isConnected || S.ol?.contains(bd)) { // 看板已经挂在原生页面上就不再每帧全文档 querySelector 三连；被 Vue 重绘摘掉、或刚从面板收回来时才重新找锚点
         const mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
-        if (mn && bd.parentNode !== mn.parentNode) mn.parentNode.insertBefore(bd, mn);
+        if (mn) mn.parentNode.insertBefore(bd, mn);
       }
       if (!S.oDC || S._domRebuilt || S._lastPanelState !== iPO) {
         S.oDC = Object.create(null);
@@ -1255,10 +1255,7 @@ let _io = null;
   }
 
   function _paintCards(tot_cU, tOD, sU, sD, cArr) {
-    const inv_tot_cU = tot_cU > 0 ? 100 / tot_cU : 0;
-    const inv_tOD = tOD > 0 ? 100 / tOD : 0;
-    const inv_sU = sU > 0 ? 100 / sU : 0;
-    const inv_sD = sD > 0 ? 100 / sD : 0;
+    const inv_tot_cU = tot_cU > 0 ? 1000 / tot_cU : 0, inv_tOD = tOD > 0 ? 1000 / tOD : 0, inv_sU = sU > 0 ? 1000 / sU : 0, inv_sD = sD > 0 ? 1000 / sD : 0;
     // 火花线纵轴的下限：至少是 WAN 平均速率的一定比例，避免很小的流量被放大成满格
     const clU0 = Math.max(S.aWu * 0.1 || 0, 512000), clD0 = S.aWd * 0.125 || 0;
     for (let ci = 0; ci < cArr.length; ci++) {
@@ -1274,7 +1271,7 @@ let _io = null;
           cache.devIntro.appendChild(cache.upBox);
         }
         if (cache.vIU !== cS.intUp || cache.vOU !== cC.offUp) { cache.vIU = cS.intUp; cache.vOU = cC.offUp; (cache.upVol ??= tN(cache.upBox.querySelector('.v-vol'))).nodeValue = fVD(cS.intUp, cC.offUp); }
-        if (cache.kU !== ((cS.qU * inv_tot_cU * 10 + .5) | 0)) { cache.kU = (cS.qU * inv_tot_cU * 10 + .5) | 0; (cache.upPct ??= tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kU > 1000 ? 1 : cache.kU * .001})`; }
+        if (cache.kU !== ((cS.qU * inv_tot_cU + .5) | 0)) { cache.kU = (cS.qU * inv_tot_cU + .5) | 0; (cache.upPct ??= tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kU > 1000 ? 1 : cache.kU * .001})`; }
       }
       if ((cache.info ??= it.querySelector('.info'))) { // 中栏：零估算角标、上下行占比条、下行流量
         if ((cache.ipNode ??= cache.info.querySelector('.dev-ip'))) {
@@ -1285,7 +1282,7 @@ let _io = null;
             cache.ipNode.appendChild(cache.zBadge);
           }
           // 零估算累计不足 6 次时不显示，避免偶发的起跳干扰观感
-          if (cache.zK !== (cS.zUC + cS.zDC < 6 ? 0 : cS.zUC + cS.zDC)) { cache.zK = cS.zUC + cS.zDC < 6 ? 0 : cS.zUC + cS.zDC; tN(cache.zBadge).nodeValue = cache.zK < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC},${cS.zDC}`; }
+          if (cS.zUC + cS.zDC > 5 && cache.zK !== cS.zUC + cS.zDC) { cache.zK = cS.zUC + cS.zDC; tN(cache.zBadge).nodeValue = `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC},${cS.zDC}`; }
         }
         if (!(cache.rBox ??= cache.info.querySelector('.gege-ratio-box'))) { // 第一次：隐藏官方多余的 IP / MAC 行，换成我们的占比盒
           Array.from(cache.info.querySelectorAll('.dev-ip:not(.gege-box *)')).slice(1).forEach(n => { n.style.display = 'none'; });
@@ -1319,7 +1316,7 @@ let _io = null;
           cache.info.appendChild(cache.dBox);
         }
         if (cache.vID !== cS.intDn || cache.vOD !== cC.offDn) { cache.vID = cS.intDn; cache.vOD = cC.offDn; (cache.dBoxVol ??= tN(cache.dBox.querySelector('.v-vol'))).nodeValue = fVD(cS.intDn, cC.offDn); }
-        if (cache.kD !== (((cC.offDn || 0) * inv_tOD * 10 + .5) | 0)) { cache.kD = ((cC.offDn || 0) * inv_tOD * 10 + .5) | 0; (cache.dBoxPct ??= tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kD > 1000 ? 1 : cache.kD * .001})`; }
+        if (cache.kD !== (((cC.offDn || 0) * inv_tOD + .5) | 0)) { cache.kD = ((cC.offDn || 0) * inv_tOD + .5) | 0; (cache.dBoxPct ??= tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kD > 1000 ? 1 : cache.kD * .001})`; }
       }
       if ((cache.speed ??= it.querySelector('.speed'))) { // 右栏：实时网速条（左：速率，中：火花线，右：占 LAN 总速率的百分比）
         if (!(cache.enh ??= cache.speed.querySelector('.zte-enhance-speed'))) {
@@ -1335,9 +1332,9 @@ let _io = null;
         const spU = mxU < 4 ? '                ' : getSpark(cS.hU, cS.hIdx, mxU > clU0 ? mxU : clU0), spD = mxD < 4 ? '                ' : getSpark(cS.hD, cS.hIdx, mxD > clD0 ? mxD : clD0);
         if (cache.spU !== spU) { cache.spU = spU; (cache.bUSpk ??= tN(cache.bU.querySelector('.v-spark'))).nodeValue = spU; }
         if (cache.spD !== spD) { cache.spD = spD; (cache.bDSpk ??= tN(cache.bD.querySelector('.v-spark'))).nodeValue = spD; }
-        if (cache.kPU !== ((cC.upRate * inv_sU * 10 + .5) | 0)) { cache.kPU = (cC.upRate * inv_sU * 10 + .5) | 0; cache.bU.style.setProperty('--p-up', cache.kPU > 1000 ? 1 : cache.kPU * .001); (cache.bUPct ??= tN(cache.bU.querySelector('.v-pct'))).nodeValue = `${(cache.kPU / 10) | 0}.${cache.kPU % 10}%`; }
+        if (cache.kPU !== ((cC.upRate * inv_sU + .5) | 0)) { cache.kPU = (cC.upRate * inv_sU + .5) | 0; cache.bU.style.setProperty('--p-up', cache.kPU > 1000 ? 1 : cache.kPU * .001); (cache.bUPct ??= tN(cache.bU.querySelector('.v-pct'))).nodeValue = `${(cache.kPU / 10) | 0}.${cache.kPU % 10}%`; }
         if (cache.rU !== cC.upRate) { cache.rU = cC.upRate; (cache.bUVal ??= tN(cache.bU.querySelector('.v-val'))).nodeValue = `🔼 ${fBy(cC.upRate)}`; }
-        if (cache.kPD !== ((cC.dnRate * inv_sD * 10 + .5) | 0)) { cache.kPD = (cC.dnRate * inv_sD * 10 + .5) | 0; cache.bD.style.setProperty('--p-down', cache.kPD > 1000 ? 1 : cache.kPD * .001); (cache.bDPct ??= tN(cache.bD.querySelector('.v-pct'))).nodeValue = `${(cache.kPD / 10) | 0}.${cache.kPD % 10}%`; }
+        if (cache.kPD !== ((cC.dnRate * inv_sD + .5) | 0)) { cache.kPD = (cC.dnRate * inv_sD + .5) | 0; cache.bD.style.setProperty('--p-down', cache.kPD > 1000 ? 1 : cache.kPD * .001); (cache.bDPct ??= tN(cache.bD.querySelector('.v-pct'))).nodeValue = `${(cache.kPD / 10) | 0}.${cache.kPD % 10}%`; }
         if (cache.rD !== cC.dnRate) { cache.rD = cC.dnRate; (cache.bDVal ??= tN(cache.bD.querySelector('.v-val'))).nodeValue = `🔽 ${fBy(cC.dnRate)}`; }
       }
     }
