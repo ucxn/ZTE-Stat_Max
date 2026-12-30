@@ -55,7 +55,7 @@ Under no circumstances may:
 
 as presented in any form in the end-user interface, be subjected to Removal, Alteration, Obscuration, Concealment, Replacement, Rewording, Abbreviation, Truncation, Attenuation, Reduction of Visibility, Reduction of Prominence, Misleading Presentation, Removal from the Visible Area, Deferred Loading, Default Collapse, Time-Limited or Conditional Display, or Degradation by any other means.
 
-The Chinese characters 『哥哥科技』 and 『长兄天工』 must, in all cases, be retained exactly as written. "BroTech", "Bro-Tech", the GitHub username, project name, repository link, or any other English or Latin-character representation may be used only as supplementary attribution and must not replace “哥哥科技”.
+The Chinese characters 『哥哥科技』 and 『长兄天工』 and 『晚橘』must, in all cases, be retained exactly as written. "BroTech", "Bro-Tech", the GitHub username, project name, repository link, or any other English or Latin-character representation may be used only as supplementary attribution and must not replace “哥哥科技”.
 
 **Any name containing 「明明不远」 and/or 「鱼」, any link including 『2216485229713』, and any other name or protected identifier placed by the Author, as they appear in the software,** *must not be altered or tampered with in any manner.*
 

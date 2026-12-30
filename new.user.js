@@ -12,7 +12,7 @@
 // @name            中兴路由器增强 ZTE-Stat_Max
 // @name:en         ZTE-Stat_Max
 // @namespace       ucxn
-// @version         6.3.7
+// @version         6.3.9
 // @website         https://github.com/ucxn/ZTE-Stat_Max
 // @supportURL      https://b23.tv/BV1PtR7B8ECC
 // @description     一款针对中兴官方计数器和UI不区分上下行、流量数据不可靠、网页隐藏API等问题而诞生的测控“引擎”，一个庞大的循环流程说明图；融合了哥哥的大量思想和算法，探索属于家庭网关的真相。
@@ -125,7 +125,7 @@
     aWu: 0, aWd: 0, lwTU: 0, lwTD: 0, cSnap: null,
     lInstUp: 0, lInstDn: 0, lTotUp: 0, lTotDn: 0, lLT: 0,
     总上行图: new Float64Array(8192), 总下行图: new Float64Array(8192), 总图点数: 0,
-    wMaxU: 0, wMaxD: 0, wMinU: Infinity, wMinD: Infinity, 拖动图表: null, 图表待画: 0, pL: [], pLC: null, pCI: Object.create(null), pCA: [], pSU: 0, pSD: 0, 
+    wMaxU: 0, wMaxD: 0, wMinU: Infinity, wMinD: Infinity, 拖动图表: null, 图表待画: 0, pLC: null, pCI: Object.create(null), pCA: [], pSU: 0, pSD: 0, 
     wLT: 0, wZEU: 0, wZED: 0, wZEUC: 0, wZEDC: 0, rTick: 0, haTick: 0, lTick: 0, bd: null, ol: null, cRT: '', snap: undefined, snapLoaded: !1, calcTime: null, _lA: null
   };  // 上一行：原本运行中才陆续追加；一次写全，S 的形状从头到尾不变，读 S.xxx 的地方不会因为形状变来变去退化成超多态
   let wu = '', wa, recPhys = null; // recPhys：物理WAN序列记录器，开关关闭时恒为 null
@@ -215,10 +215,11 @@ const WAN_COMPAT = [
   const Phys = { p: Object.create(null), _ks: [], wU: 0, wD: 0, tU: 0, tD: 0, lT: 0, _pM: null, _wID: null, _live: 0, _off: -1, zEU: 0, zED: 0, zEUC: 0, zEDC: 0 };
   // WC：外网字节计数器。rx/tx 是上次读到的原始计数，u/d 是累计 bit，p 表示拿物理WAN积分当对照（否则用逻辑口）
   const WC = { rx: undefined, tx: 0, u: undefined, d: undefined, p: !1 };
-  let gWUp = (wI, k) => s2b(wI[k]);
-  let gWDn = (wI, k) => s2b(wI[k]); // lanPortMode=2 时这两个会被换成直接读物理口
+  let gWUp = s2b;
+  let gWDn = s2b; // lanPortMode=2 时这两个会被换成直接读物理口
   let isF = !1, // rSD 防重入
-    lCxt = null, lCxtT = null, lCxtProcessedT = null; // 最近一份 LAN 设备列表 XML / 它的到达时间（null 表示尚未标记）/ 已经积分过的那一份的到达时间
+    lCxt = null, lCxtT = null, lCxtProcessedT = null; // 最近一份 LAN 设备列表（eBET 单遍预解析结果或 XHR 原串）/ 到达时间 / 已积分时间
+  let _offWan = -2, _offCli = -2, _offMac = -2; // -2: 未探测 | >=0: 标准布局缓存偏移（跳壳直扫） | -1: 非标准固件通用回退
   // 劫持原版页面自己的 XHR：只要看到设备列表 / 首页基础信息的响应，就缓存设备列表并（在面板未激活时）启动引擎。这样官方页面每次刷新，我们都能零额外请求地拿到最新数据。
   // 作者备注：原厂的逻辑是你停留在哪个页面才给哪个页面的数据，所以你必须停留在LAN或者主MAC页面，而不是停留在主页看路由器的大头照和信息量不够的单只有Wan口速率。不过目前该项几乎阵亡，当前主线严重依赖主动fetch和自建面板。
   const oOp = XMLHttpRequest.prototype.open;
@@ -242,27 +243,40 @@ const WAN_COMPAT = [
 
   // ---[3]------------------------ 工具函数：格式化 / 解析 ------------------------
   // 单位换算：全程以 bit 为基准 | 官方速率字符串（如 "12.3Kbps"）→ bit/s
- function s2b(s) { // 纯 ASCII 整数累乘解析（实测零浮点毛刺）
-        if (!s) return 0;
-        let i = 0, n = 0, d = 1, c;
-        while (i < s.length && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; i++; }
-        if (i < s.length && s.charCodeAt(i) === 46) {
+ function s2b(s, i = 0, end = s ? s.length : 0) { // 纯 ASCII 整数累乘解析（实测零浮点毛刺）；支持直接传 (xml, start, end) 零切片解析
+        if (!s || i >= end) return 0;
+        const i0 = i;
+        let n = 0, d = 1, c;
+        while (i < end && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; i++; }
+        if (i < end && s.charCodeAt(i) === 46) {
           i++;
-          while (i < s.length && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; d *= 10; i++; }
+          while (i < end && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; d *= 10; i++; }
         }
-        if (i > 0) {
+        if (i > i0) {
           if (n === 0) return 0;
-          if (i === s.length) return n / d;
-          if ((c = s.charCodeAt(s.length - 4)) === 75) return n * (1e3 / d); // 标准格式的大写单位字母固定在倒数第 4 位（K/M/G）；小写或非标准落到底下兜底
-          if (c === 77) return n * (1e6 / d);
-          if (c === 71) return n * (1e9 / d);
-          if (s.charCodeAt(s.length - 3) === 98) return n / d; // bps
+          if (i === end) return n / d;
+          if (end - i0 >= 4) {
+            if ((c = s.charCodeAt(end - 4)) === 75) return n * (1e3 / d); // 标准格式的大写单位字母固定在倒数第 4 位（K/M/G）；小写或非标准落到底下兜底
+            if (c === 77) return n * (1e6 / d);
+            if (c === 71) return n * (1e9 / d);
+          }
+          if (end - i0 >= 3 && s.charCodeAt(end - 3) === 98) return n / d; // bps
         }
+        if (i0 || end !== s.length) s = s.slice(i0, end);
         if ((n = parseFloat(s)) !== n) return 0;
         if (s.includes('K') || s.includes('k')) return n * 1e3;
         if (s.includes('M') || s.includes('m')) return n * 1e6;
         if (s.includes('G') || s.includes('g')) return n * 1e9;
         return n;
+ }
+ function pNum(s, i, end) { // 零切片 ASCII 非负数字解析（整/小数）
+        let n = 0, d = 1, c;
+        while (i < end && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; i++; }
+        if (i < end && s.charCodeAt(i) === 46) {
+          i++;
+          while (i < end && ((c = s.charCodeAt(i) - 48) >>> 0) < 10) { n = n * 10 + c; d *= 10; i++; }
+        }
+        return d === 1 ? n : n / d;
  }
 
   function fB(bps) {  // bit/s → 十进制“比特率”文本（Mbps / kbps）
@@ -330,12 +344,15 @@ const WAN_COMPAT = [
     return _macC[m] = m.trim().toLowerCase().replaceAll('-', ':');
   }
 
-  const UNESC_MAP = { '&#32;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' }, UNESC_RX = /&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, unescFn = k => UNESC_MAP[k]; // &#39; 来自 escapeHTML 拼的 Mesh 假 XML
-  const RX_CLI = /<ParaName>(MACAddress|UpRate|DownRate|UpThroughput|DownThroughput|Interface|IPAddress|HostName|AliasName|DisplayedPictureName|OnlineDuration|OnlineTime|LeaseTime)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g; // 客户端列表只放行用到的 13 个字段，其余字段在正则引擎里原地跳过，不回 JS
-  const RX_WAN = /<ParaName>(DualWANEnable|WANUpRate|WANDownRate|WANUpRate2|WANDownRate2)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
-  const RX_BYMAC = /<ParaName>(IPAddress|UploadSpeed|DownloadSpeed|BytesSend|BytesReceived|OnlineTimes)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
+  const UNESC_MAP = { '&#32;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' }, UNESC_RX = /&#32;|&lt;|&gt;|&quot;|&apos;|&#39;|&amp;/g, unescFn = k => UNESC_MAP[k];
+  const _uC = Object.create(null); let _uN = 0; // 设备名实体反转义微型缓存（免去每帧重复正则替换 &#32;）
+  function unescName(s) {
+    if (!s || !s.includes('&')) return s;
+    if (_uC[s] !== undefined) return _uC[s];
+    if (!(++_uN & 255)) for (const k in _uC) delete _uC[k];
+    return _uC[s] = s.replace(UNESC_RX, unescFn);
+  }
   const RX_BIG_LAN = /<ParaName>(Active|MACAddress|Rssi|ParentDeviceMac|ParentDeviceName|Interface|IFAliasName|DevName|HostName|DisplayedPictureName|AliasName|DevMeshType|IPAddress|UploadSpeed|DownloadSpeed|BytesSend|BytesReceived|OnlineTime|OnlineTimes)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g;
-  const RX_MAC = /<ParaName>MACAddress<\/ParaName><ParaValue>([^<]+)<\/ParaValue>/g;
   function parseXml(xmlStr, tag, rx = /<ParaName>([^<]+)<\/ParaName>\s*<ParaValue>([^<]*)<\/ParaValue>|<\/Instance>/g) {
     if (!xmlStr) return [];
     const a = xmlStr.indexOf(`<${tag}>`), b = xmlStr.indexOf(`</${tag}>`, a);
@@ -351,6 +368,110 @@ const WAN_COMPAT = [
       }
     }
     return list;
+  }
+  // 单遍解析 OBJ_CLIENTS_ID（同步函数，供 eBET 与 rSD 共用；首次探测标准布局后走跳壳直扫，非标准固件自动回退顺序无关扫描）
+  function parseClients(xml, wantFp) {
+    if (!xml) return null;
+    if (_offCli === -2) {
+      const a = xml.indexOf('<OBJ_CLIENTS_ID>');
+      if (a >= 0 && xml.indexOf('<Instance>', a) >= 0) _offCli = /^<OBJ_CLIENTS_ID>(?:<Instance><ParaName>HostName<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>IPAddress<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>IPV6Addr<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>IPV6GuaAddr<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>InterfaceType<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>Interface<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>MACAddress<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>AliasName<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>LastConnection<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>UpThroughput<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DownThroughput<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>UpRate<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DownRate<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>OnlineDuration<\/ParaName><ParaValue>[^<]*<\/ParaValue><\/Instance>)+<\/OBJ_CLIENTS_ID>/.test(xml.slice(a)) ? a : -1;
+    }
+    const cI = Object.create(null), cArr = [], mA = wantFp ? [] : null;
+    let sU = 0, sD = 0, p = _offCli >= 0 ? (xml.startsWith('<OBJ_CLIENTS_ID>', _offCli) ? _offCli : xml.indexOf('<OBJ_CLIENTS_ID>')) : -1;
+    if (p >= 0) {
+      _offCli = p; p += 16;
+      for (let q, he, ip, ifc, m, u, dn, e; xml.charCodeAt(p) === 60 && xml.charCodeAt(p + 1) === 73; ) {
+        he = q = xml.indexOf('<', p + 50); if (q < 0) break;
+        ip = xml.slice(q + 53, q = xml.indexOf('<', q + 53));
+        q = xml.indexOf('<', xml.indexOf('<', xml.indexOf('<', q + 52) + 55) + 57); // 跳过 IPV6Addr / IPV6GuaAddr / InterfaceType
+        ifc = xml.slice(q + 53, q = xml.indexOf('<', q + 53));
+        m = nM(xml.slice(q + 54, q = xml.indexOf('<', q + 54)));
+        if (m) {
+          if (mA) mA.push(m);
+          e = {
+            m, ip, iface: ifc,
+            name: unescName(xml.charCodeAt(q + 53) !== 60 ? xml.slice(q + 53, q = xml.indexOf('<', q + 53)) : (q += 53, he > p + 50 ? xml.slice(p + 50, he) : '')),
+            offUp: (q = xml.indexOf('<', q + 58), pNum(xml, q + 56, q = xml.indexOf('<', q + 56)) * 8000),
+            offDn: pNum(xml, q + 58, q = xml.indexOf('<', q + 58)) * 8000,
+            rawU: u = s2b(xml, q + 50, q = xml.indexOf('<', q + 50)),
+            rawD: dn = s2b(xml, q + 52, q = xml.indexOf('<', q + 52)),
+            upRate: u, dnRate: dn,
+            onSec: pNum(xml, q + 58, q = xml.indexOf('<', q + 58)), s: null
+          };
+          if (!cI[m]) cArr.push(e);
+          cI[m] = e; sU += u; sD += dn;
+          p = q + 23;
+        } else {
+          p = xml.indexOf('</Instance>', q) + 11;
+          if (p < 11) break;
+        }
+      }
+      return { cI, cArr, sU, sD, fp: mA ? mA.sort().join('|') : '' };
+    }
+    const a = xml.indexOf('<OBJ_CLIENTS_ID>'), b = a >= 0 ? xml.indexOf('</OBJ_CLIENTS_ID>', a) : -1;
+    if (b < 0) return null;
+    for (let ip = a + 16, ie; (ip = xml.indexOf('<Instance>', ip)) >= 0 && ip < b; ip = ie + 11) {
+      ie = xml.indexOf('</Instance>', ip + 10); if (ie < 0 || ie > b) break;
+      let mac = '', u = 0, dn = 0, ifc = '', ipAddr = '', offUp = 0, offDn = 0, od = 0, ot = 0, lt = 0, as = 0, ae = 0, hs = 0, he = 0, ps = 0, pe = 0;
+      for (let q = ip + 10, ks, ke, vs, ve; q < ie; q = ve + 12) {
+        if (xml.charCodeAt(q) === 60 && xml.charCodeAt(q + 1) === 80) ks = q + 10;
+        else { q = xml.indexOf('<ParaName>', q); if (q < 0 || q >= ie) break; ks = q + 10; }
+        ke = xml.indexOf('<', ks); if (ke < 0 || ke >= ie) break;
+        vs = xml.charCodeAt(ke + 11) === 60 ? ke + 22 : xml.indexOf('<ParaValue>', ke + 11) + 11;
+        ve = xml.indexOf('<', vs); if (ve < 0 || ve >= ie) break;
+        switch (ke - ks) {
+          case 6: if (xml.startsWith('UpRate', ks)) u = s2b(xml, vs, ve); break;
+          case 8: if (xml.startsWith('DownRate', ks)) dn = s2b(xml, vs, ve); else if (xml.startsWith('HostName', ks)) { hs = vs; he = ve; } break;
+          case 9: if (xml.startsWith('AliasName', ks)) { as = vs; ae = ve; } else if (xml.startsWith('Interface', ks)) ifc = xml.slice(vs, ve); else if (xml.startsWith('IPAddress', ks)) ipAddr = xml.slice(vs, ve); else if (xml.startsWith('LeaseTime', ks)) lt = pNum(xml, vs, ve); break;
+          case 10: if (xml.startsWith('MACAddress', ks)) mac = xml.slice(vs, ve); else if (xml.startsWith('OnlineTime', ks)) ot = pNum(xml, vs, ve); break;
+          case 12: if (xml.startsWith('UpThroughput', ks)) offUp = pNum(xml, vs, ve) * 8000; break;
+          case 14: if (xml.startsWith('DownThroughput', ks)) offDn = pNum(xml, vs, ve) * 8000; else if (xml.startsWith('OnlineDuration', ks)) od = pNum(xml, vs, ve); break;
+          case 20: if (xml.startsWith('DisplayedPictureName', ks)) { ps = vs; pe = ve; }
+        }
+      }
+      if (mac) {
+        mac = nM(mac);
+        if (mA) mA.push(mac);
+        const e = { m: mac, ip: ipAddr, iface: ifc, name: unescName(ae > as ? xml.slice(as, ae) : he > hs ? xml.slice(hs, he) : pe > ps ? xml.slice(ps, pe) : ''), offUp, offDn, rawU: u, rawD: dn, upRate: u, dnRate: dn, onSec: od || ot || lt, s: null };
+        if (!cI[mac]) cArr.push(e);
+        cI[mac] = e; sU += u; sD += dn;
+      }
+    }
+    return { cI, cArr, sU, sD, fp: mA ? mA.sort().join('|') : '' };
+  }
+  // 单遍解析 OBJ_LANINFO_BYMAC（Mesh 狙击单设备详情，跳壳直扫 + 非标准回退；对象字段顺序与 parseClients 保持严格一致）
+  function parseByMac(sT, m, mt) {
+    if (_offMac === -2 && sT) {
+      const a = sT.indexOf('<OBJ_LANINFO_BYMAC>');
+      if (a >= 0) _offMac = /^<OBJ_LANINFO_BYMAC><Instance><ParaName>_InstID<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DisplayedVendor<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>OnlineTimes<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>IPAddress<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DisplayedType<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>BytesReceived<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DisplayedPictureName<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>UploadSpeed<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>ActiveTime<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DownloadSpeed<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>BytesSend<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>InactiveTime<\/ParaName><ParaValue>[^<]*<\/ParaValue><\/Instance><\/OBJ_LANINFO_BYMAC>/.test(sT.slice(a)) ? a : -1;
+    }
+    let q = _offMac >= 0 ? (sT.startsWith('<OBJ_LANINFO_BYMAC>', _offMac) ? _offMac : sT.indexOf('<OBJ_LANINFO_BYMAC>')) : -1;
+    if (q >= 0 && sT.charCodeAt(q + 19) === 60 && sT.charCodeAt(q + 20) === 73) {
+      _offMac = q;
+      q = sT.indexOf('<', sT.indexOf('<', q + 68) + 59); // 跳过 _InstID(19+49) 与 DisplayedVendor(59)
+      const onSec = pNum(sT, q + 55, q = sT.indexOf('<', q + 55)), ip = sT.slice(q + 53, q = sT.indexOf('<', q + 53));
+      q = sT.indexOf('<', q + 57); // 跳过 DisplayedType
+      const offDn = pNum(sT, q + 57, q = sT.indexOf('<', q + 57)) * 8;
+      q = sT.indexOf('<', q + 64); // 跳过 DisplayedPictureName
+      const u = pNum(sT, q + 55, q = sT.indexOf('<', q + 55)) * 1e3;
+      q = sT.indexOf('<', q + 54); // 跳过 ActiveTime
+      const dn = pNum(sT, q + 57, q = sT.indexOf('<', q + 57)) * 1e3;
+      return { m, ip, iface: mt.iface, name: mt.name, offUp: pNum(sT, q + 53, sT.indexOf('<', q + 53)) * 8, offDn, rawU: u, rawD: dn, upRate: u, dnRate: dn, onSec, s: null };
+    }
+    const a = sT.indexOf('<OBJ_LANINFO_BYMAC>'), b = a >= 0 ? sT.indexOf('</OBJ_LANINFO_BYMAC>', a) : -1;
+    if (b <= a) return null;
+    let ip = '', u = 0, dn = 0, offUp = 0, offDn = 0, onSec = 0, hit = 0;
+    for (let p = a + 19, ks, ke, vs, ve; (p = sT.indexOf('<ParaName>', p)) >= 0 && p < b; p = ve + 12) {
+      ks = p + 10; ke = sT.indexOf('<', ks); if (ke < 0 || ke >= b) break;
+      vs = sT.charCodeAt(ke + 11) === 60 ? ke + 22 : sT.indexOf('<ParaValue>', ke + 11) + 11;
+      ve = sT.indexOf('<', vs); if (ve < 0 || ve >= b) break;
+      switch (ke - ks) {
+        case 9: if (sT.startsWith('IPAddress', ks)) { ip = sT.slice(vs, ve); hit = 1; } else if (sT.startsWith('BytesSend', ks)) { offUp = pNum(sT, vs, ve) * 8; hit = 1; } break;
+        case 11: if (sT.startsWith('UploadSpeed', ks)) { u = pNum(sT, vs, ve) * 1e3; hit = 1; } else if (sT.startsWith('OnlineTimes', ks)) { onSec = pNum(sT, vs, ve); hit = 1; } break;
+        case 13: if (sT.startsWith('DownloadSpeed', ks)) { dn = pNum(sT, vs, ve) * 1e3; hit = 1; } else if (sT.startsWith('BytesReceived', ks)) { offDn = pNum(sT, vs, ve) * 8; hit = 1; }
+      }
+    }
+    return hit ? { m, ip, iface: mt.iface, name: mt.name, offUp, offDn, rawU: u, rawD: dn, upRate: u, dnRate: dn, onSec, s: null } : null;
   }
   // ---[4]------------------------ 样式注入 ------------------------
   // 分组顺序即层叠顺序，改动前请留意后面的规则会覆盖前面的同级选择器。
@@ -385,14 +506,31 @@ const WAN_COMPAT = [
       // ---- 1. WAN 瞬时速率 ----
       let cWU, cWD, u2 = 0, d2 = 0;
       if (!wanCompat) {
-        const wI = parseXml(wT, 'OBJ_HOME_BASICINFO_ID', RX_WAN)[0] || {};
-        S.hasW2 = wI.DualWANEnable === '1';
-        cWU = gWUp(wI, 'WANUpRate'); cWD = gWDn(wI, 'WANDownRate');
-        if (S.hasW2) { u2 = s2b(wI.WANUpRate2); d2 = s2b(wI.WANDownRate2); }
+        if (_offWan === -2 && wT) {
+          const a = wT.indexOf('<OBJ_HOME_BASICINFO_ID>');
+          if (a >= 0) _offWan = /^<OBJ_HOME_BASICINFO_ID><Instance><ParaName>AccessDevNum<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>TopoAPNum<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>WANUpRate<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>WANDownRate<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>WANStatus<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>WANStatus2<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>WANUpRate2<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>WANDownRate2<\/ParaName><ParaValue>[^<]*<\/ParaValue><ParaName>DualWANEnable<\/ParaName><ParaValue>[^<]*<\/ParaValue><\/Instance><\/OBJ_HOME_BASICINFO_ID>/.test(wT.slice(a)) ? a : -1;
+        }
+        let q = _offWan >= 0 ? (wT.startsWith('<OBJ_HOME_BASICINFO_ID>', _offWan) ? _offWan : wT.indexOf('<OBJ_HOME_BASICINFO_ID>')) : -1;
+        if (q >= 0) {
+          _offWan = q;
+          q = wT.indexOf('<', wT.indexOf('<', q + 77) + 53); // 跳过 AccessDevNum 与 TopoAPNum
+          cWU = gWUp(wT, q + 53, q = wT.indexOf('<', q + 53));
+          cWD = gWDn(wT, q + 55, q = wT.indexOf('<', q + 55));
+          q = wT.indexOf('<', wT.indexOf('<', q + 53) + 54); // 跳过 WANStatus 与 WANStatus2
+          if ((S.hasW2 = wT.startsWith('1<', wT.indexOf('<', wT.indexOf('<', q + 54) + 56) + 57))) {
+            u2 = s2b(wT, q + 54, q = wT.indexOf('<', q + 54));
+            d2 = s2b(wT, q + 56, wT.indexOf('<', q + 56));
+          }
+        } else {
+          const wI = parseXml(wT, 'OBJ_HOME_BASICINFO_ID')[0] || {};
+          S.hasW2 = wI.DualWANEnable === '1';
+          cWU = gWUp(wI.WANUpRate); cWD = gWDn(wI.WANDownRate);
+          if (S.hasW2) { u2 = s2b(wI.WANUpRate2); d2 = s2b(wI.WANDownRate2); }
+        }
       } else {
         const wI = parseXml(wT, wanCompat.n)[0] || {};
         S.hasW2 = !!wanCompat.wE && wI[wanCompat.wE] === '1';
-        cWU = gWUp(wI, wanCompat.uK); cWD = gWDn(wI, wanCompat.dK);
+        cWU = gWUp(wI[wanCompat.uK]); cWD = gWDn(wI[wanCompat.dK]);
         if (S.hasW2) { u2 = s2b(wI[wanCompat.wU]); d2 = s2b(wI[wanCompat.wD]); }
       }
       记总速率图(cWU, cWD);
@@ -407,16 +545,9 @@ const WAN_COMPAT = [
         S.w2U = u2; S.w2D = d2;
       }
       // ---- 3. 解析 LAN 设备列表 ----
-      if (S.pLC !== lCxt) { // LAN 帧比 WAN 帧稀，同一份文本只解析、换算一次，挂在解析结果上给后面的 WAN 帧复用。同一份 lCxt 直接复用已建好的 cI / cArr / cSU / cSD，非 LAN 帧零对象分配
-        S.pL = parseXml(lCxt, "OBJ_CLIENTS_ID", RX_CLI); S.pLC = lCxt;
-        S.pCI = Object.create(null); S.pCA = []; S.pSU = S.pSD = 0;
-        for (const d of S.pL) if (d.MACAddress) {
-          const m = nM(d.MACAddress), u = s2b(d.UpRate), dn = s2b(d.DownRate);
-          const entry = { m, rawU: u, rawD: dn, upRate: u, dnRate: dn, iface: d.Interface || "", offUp: (+d.UpThroughput || 0) * 8000, offDn: (+d.DownThroughput || 0) * 8000, onSec: +(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0), name: d.AliasName || d.HostName || d.DisplayedPictureName || "", ip: d.IPAddress || "", s: null };
-          if (!S.pCI[m]) S.pCA.push(entry);
-          S.pCI[m] = entry;
-          S.pSU += u; S.pSD += dn;
-        }
+      if (S.pLC !== lCxt) { // eBET 已单遍解析好就直接接管；否则（XHR 劫持首帧等）现场直扫
+        if (typeof lCxt === 'string') lCxt = parseClients(lCxt, !1) || { cI: Object.create(null), cArr: [], sU: 0, sD: 0 };
+        S.pLC = lCxt; S.pCI = lCxt.cI; S.pCA = lCxt.cArr; S.pSU = lCxt.sU; S.pSD = lCxt.sD;
       } else {
         for (const e of S.pCA) { e.upRate = e.rawU; e.dnRate = e.rawD; }
       }
@@ -455,19 +586,18 @@ const WAN_COMPAT = [
       // ---- 7. 逐设备：建档 / 官方计数器恢复状态机 / 速率合法性检查 ----
       // 同一接口（如同一个 Wi-Fi 频段）下的设备由路由器同时刷新，下面记录“本轮被刷新过的接口”
       const 本轮刷新接口 = lCxtT !== null && 新LAN帧 ? new Set() : null;
-      const hid = 本轮刷新接口 && (CONFIG.forceMeshMode === 2 || window.gegeLastMeshDevCount > 0 || Object.keys(window.gegeHiddenDevices).length > 0) ? window.gegeHiddenDevices : null;
       for (let i = 0; i < S.pCA.length; i++) {
-        const cC = S.pCA[i], m = cC.m; let cS = S.cls[m];
+        const cC = S.pCA[i]; let cS = S.cls[cC.m];
         if (!cS) { // 第一次见到这台设备：建档；readSaveData 为 1 或 3 时，把路由器后台已有的累计值直接当作本期流量的起点
-          const spD = (CONFIG.readSaveData === 2 && S.snap && S.snap.devices && S.snap.devices[m]) || null;
-          cS = S.cls[m] = {
+          const spD = (CONFIG.readSaveData === 2 && S.snap && S.snap.devices && S.snap.devices[cC.m]) || null;
+          cS = S.cls[cC.m] = {
             upR: cC.upRate, dnR: cC.dnRate, lUT: lanNow,
             intUp: CONFIG.readSaveData === 3 ? cC.offUp : (spD ? (spD.integral_up || 0) : 0), intDn: CONFIG.readSaveData === 3 ? cC.offDn : (spD ? (spD.integral_down || 0) : 0),
             uB: (CONFIG.readSaveData === 1 || CONFIG.readSaveData === 3) ? 0 : (spD ? cC.offUp - (spD.up || 0) : cC.offUp),
             dB: (CONFIG.readSaveData === 1 || CONFIG.readSaveData === 3) ? 0 : (spD ? cC.offDn - (spD.down || 0) : cC.offDn),
             lU: cC.offUp, lD: cC.offDn, aR: 0, dpU: 0, dpD: 0,
             oU: cC.offUp, oD: cC.offDn, hU: new Uint32Array(32), hD: new Uint32Array(32), hIdx: 0,
-            ifc: cC.iface, name: cC.name || spD?.name || m, ip: cC.ip || spD?.ip || '', // 真实流量；ip 是最后一次见到的
+            ifc: cC.iface, name: cC.name || spD?.name || cC.m, ip: cC.ip || spD?.ip || '', // 真实流量；ip 是最后一次见到的
             // 下面这些原本是运行中按条件追加的；一次写全，所有设备共用一个隐藏类。会反复写小数的给 0（原地改写不分配），靠“有没有值”判断的给 undefined
             onS: 0, qU: 0, qD: 0, zEU: 0, zED: 0, zUC: 0, zDC: 0, dbC: 0,
             rssi: undefined, lRs: undefined, via: undefined, viaMac: undefined, phy: undefined, haOff: undefined
@@ -517,7 +647,7 @@ const WAN_COMPAT = [
         if (cC.dnRate > 24e8) { cSD -= cC.dnRate; cC.dnRate = 3; }
         else if (cS.aR === 2) { cSD -= cC.dnRate; cC.dnRate = 2; }
         else if (cS.aR === 1 && (cC.dnRate > CONFIG.宽带最大外网下行速率 || cC.dnRate > 36e7)) { cSD -= cC.dnRate; cC.dnRate = 1; }
-        if (本轮刷新接口 && cS.aR === 0 && (!hid || !hid[m]) && (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR)) 本轮刷新接口.add(cC.iface);
+        if (本轮刷新接口 && cS.aR === 0 && !window.gegeHiddenDevices[cC.m] && (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR)) 本轮刷新接口.add(cC.iface);
         cS.onS = cC.onSec;
         cS.lU = cC.offUp;
         cS.lD = cC.offDn;
@@ -536,7 +666,7 @@ const WAN_COMPAT = [
       // ---- 9. 逐设备积分：速率变了，或同接口的其他设备刚被路由器刷新过，就结算一次 ----
       for (let i = 0; i < S.pCA.length; i++) {
         const cC = S.pCA[i], cS = cC.s;
-        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || cS.aR === 0 && (!hid || !hid[cC.m]) && 本轮刷新接口?.has(cC.iface)) {
+        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || 本轮刷新接口 && cS.aR === 0 && !window.gegeHiddenDevices[cC.m] && 本轮刷新接口.has(cC.iface)) {
           if (cS.upR > 0) { cS.intUp += (cS.upR + cC.upRate) * (lanNow - cS.lUT) * 0.0005; }
           else if (cC.upRate > 0) { cS.intUp += cC.upRate * lanDt * 0.5; cS.zEU = (cS.zEU || 0) + cC.upRate * lanDt * 0.5; cS.zUC = (cS.zUC || 0) + 1; }
           if (cS.dnR > 0) { cS.intDn += (cS.dnR + cC.dnRate) * (lanNow - cS.lUT) * 0.0005; }
@@ -611,6 +741,7 @@ function doSettle(nowMs) {
 
   // 内外网流量比：LAN 侧流量 / WAN 侧流量。
   // LAN 侧有两种估计（积分值、高精值），按它们与 WAN 的吻合程度挑选或取平均。
+function fR(r) { return r === Infinity ? '∞' : r > 1 ? `${((r = (r * 100 + .5) | 0) / 100) | 0}${P2[r % 100]}x` : (r * 100).toPrecision(3) + '%'; }
 const calcStageRatio = (W, L_int, L_hp) => {
     if (W === 0) return 1.0;
     const L_max = Math.max(L_int, L_hp);
@@ -676,7 +807,6 @@ let _io = null;
         `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`,
         ...['#5394CC', '#9C27B0'].map(c => `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="24" width="80" height="52" rx="4" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4"/><path d="M18 32H38V38H62V32H82V68H65V62H35V68H18Z" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M27 43H73M27 50H73M27 57H73" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/></svg>`)
       ];
-      const gPSvg = s => PSVG[s > 0 && s < 7 ? s : 0];
   // ---- 信号强度 / 有线口协商速率：写入设备卡片 ----
       function uRSSI(dL) { // dL：大包接口解析出的设备列表；不传则只刷新界面
         if (dL) dL.forEach(d => {
@@ -720,7 +850,7 @@ let _io = null;
         for (const m in S.cls) {
           const cS = S.cls[m], it = S.oDC[m];
           if (!it || !/^eth\d+$/i.test(cS.ifc || '')) continue;
-          const cache = it._gege ??= { ...GC }, sv = gPSvg(cS.phy);
+          const cache = it._gege ??= { ...GC }, sv = PSVG[cS.phy > 0 && cS.phy < 7 ? cS.phy : 0];
           if ((cache.logo ??= it.querySelector('.dev-logo')) && cache.sv !== sv) { cache.sv = sv; cache.logo.style.background = 'none'; cache.logo.innerHTML = sv; }
         }
       }
@@ -821,9 +951,9 @@ let _io = null;
           for (let line = 0; line < 2; line++) {
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
             for (let q = 0; q < bins; q++) {
-              const o = (q << 2) + (line << 1), mi = _gcIdx[o], ma = _gcIdx[o + 1];
-              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky) : x.moveTo(x0 + sx * mi, yb - _gcVal[o] * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); }
-              else { q ? x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky) : x.moveTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky); }
+              const mi = _gcIdx[(q << 2) + (line << 1)], ma = _gcIdx[(q << 2) + (line << 1) + 1];
+              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - _gcVal[(q << 2) + (line << 1)] * ky) : x.moveTo(x0 + sx * mi, yb - _gcVal[(q << 2) + (line << 1)] * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - _gcVal[(q << 2) + (line << 1) + 1] * ky); }
+              else { q ? x.lineTo(x0 + sx * ma, yb - _gcVal[(q << 2) + (line << 1) + 1] * ky) : x.moveTo(x0 + sx * ma, yb - _gcVal[(q << 2) + (line << 1) + 1] * ky); x.lineTo(x0 + sx * mi, yb - _gcVal[(q << 2) + (line << 1)] * ky); }
             }
             x.stroke();
           }
@@ -949,7 +1079,6 @@ let _io = null;
       const wi = (window.gegeBActivated ? CONFIG.wanRefreshInterval : 3) << 3;
       S.aWu = (S.wTotUp - (S.lwTU || S.wTotUp)) / wi; S.lwTU = S.wTotUp; S.aWd = (S.wTotDn - (S.lwTD || S.wTotDn)) / wi; S.lwTD = S.wTotDn;
         if (S.hasW2) { // 双 WAN：主线 / 次线的流量倍数（这个分支更新缓存）
-            const fR = (r) => r === Infinity ? '∞' : r > 1 ? `${((r = (r * 100 + .5) | 0) / 100) | 0}${P2[r % 100]}x` : (r * 100).toPrecision(3) + '%';
             S.cRT = `<span style="font-weight: bold;"><span class="c-up">${fR(S.w2TotUp > 0 ? (S.wTotUp / S.w2TotUp) : (S.wTotUp > 0 ? Infinity : 0))}</span>，<span class="c-down">${fR(S.w2TotDn > 0 ? (S.wTotDn / S.w2TotDn) : (S.wTotDn > 0 ? Infinity : 0))}</span></span>`;
         } else { // 单 WAN：LAN 总量 / WAN 总量。WAN 基准取逻辑 WAN 积分与物理口积分的平均（只有一个有数据就用那一个）
             let rUp = calcStageRatio((Phys.tU + S.wTotUp) / ((Phys.tU > 0) + (S.wTotUp > 0)) || 0, S.lTotUp, hpU), rDn = calcStageRatio((Phys.tD + S.wTotDn) / ((Phys.tD > 0) + (S.wTotDn > 0)) || 0, S.lTotDn, hpD);
@@ -1005,8 +1134,7 @@ let _io = null;
     // 重建「MAC → 设备卡片」索引：原生页面从官方卡片的 .dev-number 文本里抠 MAC，自家面板直接读 data 属性
     requestAnimationFrame(() => {
       if (iPO) {
-        const ac = document.getElementById('gege-board-anchor');
-        if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac);
+        if (!bd.parentNode || S._domRebuilt) { const ac = document.getElementById('gege-board-anchor'); if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac); }
       }
       else {
         const mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
@@ -1206,15 +1334,12 @@ let _io = null;
     try {
       const h2 = [], h52 = [], h58 = [], hW = [];
       let join = 0;
-      (S.pLC === lCxt ? S.pL : parseXml(lCxt, "OBJ_CLIENTS_ID", RX_CLI)).forEach(d => { // rSD 已解析过同一份文本就直接用
-        if (!d.MACAddress) return;
-        // 单台设备的卡片骨架（三列：头像+名称 / IP+MAC / 实时网速）；具体数字由 rUI 填充
-        const m = nM(d.MACAddress), ifc = d.Interface || '';
-        (['wl0', 'wlan0', 'wlan1', 'wl1'].includes(ifc) ? h2 // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
-          : ['wlan5', 'wl4', 'wlan4', 'wl3', 'wlan3'].includes(ifc) ? h52
-          : (ifc === 'wl2' || ifc === 'wlan2' || ifc === 'wl5' || (/w/i.test(ifc) && !/wan/i.test(ifc))) ? h58
-          : hW).push(`<div class="col-md-12 col-xs-12 config-item gege-list-item${window.gegeRenderedMacs.size && !window.gegeRenderedMacs.has(m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.AliasName || d.HostName || d.DisplayedPictureName || '未知设备')}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${fOT(+(d.OnlineDuration || d.OnlineTime || d.LeaseTime || 0))}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.IPAddress || '')}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`);
-      });
+      for (const e of S.pLC === lCxt ? S.pCA : (typeof lCxt === 'string' ? parseClients(lCxt, !1)?.cArr : lCxt?.cArr) || []) {
+        (['wl0', 'wlan0', 'wlan1', 'wl1'].includes(e.iface) ? h2 // 按接口名分到 有线 / 5G / 5G / 2.4G 四组
+          : ['wlan5', 'wl4', 'wlan4', 'wl3', 'wlan3'].includes(e.iface) ? h52
+          : (e.iface === 'wl2' || e.iface === 'wlan2' || e.iface === 'wl5' || (/w/i.test(e.iface) && !/wan/i.test(e.iface))) ? h58
+          : hW).push(`<div class="col-md-12 col-xs-12 config-item gege-list-item${window.gegeRenderedMacs.size && !window.gegeRenderedMacs.has(e.m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${e.m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(e.name || '未知设备')}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${fOT(e.onSec)}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(e.ip || '')}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${e.m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`);
+      }
       join = !window.gegeRenderedMacs.size ? 0 : join ? 1 : (h2.length + h52.length + h58.length + hW.length < window.gegeRenderedMacs.size ? -1 : 0);
       // Mesh 适配徽标：隐藏设备里存在“不是 Mesh 子节点”的（mesh 字段显式为 false）就显示“全面适配”；旧徽标要在 innerHTML 被替换之前读，显示过“全面适配”就不再降级
       requestAnimationFrame(() => {
@@ -1474,7 +1599,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
         for (let q, bit = 1; txt.charCodeAt(p) === 60 && txt.charCodeAt(p + 1) === 73 && (q = txt.indexOf('</Instance>', p + 220)) >= 0; p = q + 11, bit <<= 1) {
           if (txt.charCodeAt(q - 13) === 48 && txt.charCodeAt(q - 14) === 62) {
             Phys._live |= bit;
-            uPP(txt.slice(p + 49, p = txt.indexOf('<', p + 49)), s2b(txt.slice(p + 59, p = txt.indexOf('<', p + 59))), s2b(txt.slice(p + 59, txt.indexOf('<', p + 59))), n);
+            uPP(txt.slice(p + 49, p = txt.indexOf('<', p + 49)), s2b(txt, p + 59, p = txt.indexOf('<', p + 59)), s2b(txt, p + 59, txt.indexOf('<', p + 59)), n);
           } else if (Phys._live & bit) {
             Phys._live &= ~bit;
             uPP(txt.slice(p + 49, txt.indexOf('<', p + 49)), 0, 0, n);
@@ -1557,12 +1682,12 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       WC.tx = tx; WC.rx = rx;
       const g = S.bd?._g;
       if (!g) return;
-      if (g['gb-wc-row']._p !== WC.p) { g['gb-wc-row']._p = WC.p; g['gb-wc-row'].style.display = 'flex'; g['gb-wc-src'].textContent = WC.p ? '(物理)' : '(逻辑)'; }
-      g['gb-wc-up'].textContent = `🔼 ${fV(WC.u)}`;
-      g['gb-wc-down'].textContent = `🔽 ${fV(WC.d)}`;
+      if (g['gb-wc-row']._p !== WC.p) { g['gb-wc-row']._p = WC.p; g['gb-wc-row'].style.display = 'flex'; tN(g['gb-wc-src']).nodeValue = WC.p ? '(物理)' : '(逻辑)'; }
+      tN(g['gb-wc-up']).nodeValue = `🔼 ${fV(WC.u)}`;
+      tN(g['gb-wc-down']).nodeValue = `🔽 ${fV(WC.d)}`;
   // 积分精度的百分比文本，保留两位小数（分子为积分值，分母为计数器值）
-      g['gb-wc-pu'].textContent = WC.u ? (iU = (iU * 1e4 / WC.u + .5) | 0, `${(iU / 100) | 0}${P2[iU % 100]}%`) : '--';
-      g['gb-wc-pd'].textContent = WC.d ? (iD = (iD * 1e4 / WC.d + .5) | 0, `${(iD / 100) | 0}${P2[iD % 100]}%`) : '--';
+      tN(g['gb-wc-pu']).nodeValue = WC.u ? (iU = (iU * 1e4 / WC.u + .5) | 0, `${(iU / 100) | 0}${P2[iU % 100]}%`) : '--';
+      tN(g['gb-wc-pd']).nodeValue = WC.d ? (iD = (iD * 1e4 / WC.d + .5) | 0, `${(iD / 100) | 0}${P2[iD % 100]}%`) : '--';
     } catch (e) {console.warn(e);}
     finally { fWCRunning = !1; }
   }
@@ -1593,7 +1718,7 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
           if (d.Active === '1' && d.MACAddress && d.MACAddress !== "00:00:00:00:00:00") {
             const m = nM(d.MACAddress);
             if (!mS.has(m)) { // 官方列表里已有的 MAC 之外的在线设备，就是“隐藏设备”
-              nHD[m] = { name: d.DevName || d.HostName || d.DisplayedPictureName || d.AliasName || "Mesh设备", iface: d.IFAliasName === 'SSID1' ? 'wl0' : d.IFAliasName === 'SSID5' ? 'wl4' : (d.Interface || ""), origMac: d.MACAddress, mesh: d.DevMeshType === '3' };
+              nHD[m] = { name: d.DevName || d.HostName || d.DisplayedPictureName || d.AliasName || "Mesh设备", iface: d.IFAliasName === 'SSID1' ? 'wl0' : d.IFAliasName === 'SSID5' ? 'wl4' : (d.Interface || ""), origMac: d.MACAddress, encMac: encodeURIComponent(d.MACAddress), mesh: d.DevMeshType === '3' };
             }
           }
         });
@@ -1618,9 +1743,8 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
   // 所以这里只记录状态 gegeNotice，并在每次重建之后调用 gegeRenderNotice 重新插入。
   window.gegeNotice = null; // null | 'fallback'(熔断横幅) | 'help'(求助面板)
   window.gegeRenderNotice = function () {
-    const ol = document.getElementById('gege-global-overlay');
-    if (!ol) return;
-    if (window.gegeNotice && ol.querySelector('.gege-list-item')) window.gegeNotice = null; // 已有设备数据：一律撤下
+    if (!(S.ol ||= document.getElementById('gege-global-overlay'))) return;
+    if (window.gegeNotice && S.ol.querySelector('.gege-list-item')) window.gegeNotice = null; // 已有设备数据：一律撤下
     ['gege-fallback-alert', 'gege-nodata-help'].forEach(id => document.getElementById(id)?.remove());
     const ac = document.getElementById('gege-board-anchor');
     if (!ac || !window.gegeNotice) return;
@@ -1679,20 +1803,19 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
       } else wT = window.__gLWT || "";
       if (wT) {
         if (!wanCompat) {
-          const i = wT.indexOf('<ParaName>AccessDevNum</ParaName>', wT.indexOf('<OBJ_HOME_BASICINFO_ID>')); // rSD 还要整段解析同一份文本，这里只取一个数
-          cDC = i < 0 ? -1 : parseInt(wT.slice(wT.indexOf('<ParaValue>', i) + 11)) || -1;
+          cDC = _offWan >= 0 && wT.startsWith('<OBJ_HOME_BASICINFO_ID>', _offWan) ? (pNum(wT, _offWan + 77, wT.indexOf('<', _offWan + 77)) || -1) : (cDC = wT.indexOf('<ParaName>AccessDevNum</ParaName>', wT.indexOf('<OBJ_HOME_BASICINFO_ID>'))) < 0 ? -1 : parseInt(wT.slice(wT.indexOf('<ParaValue>', cDC) + 11)) || -1;
         } else if (wanCompat.cK) {
           cDC = +((parseXml(wT, wanCompat.n)[0] || {})[wanCompat.cK] || -1) || -1;
         }
       }
 
-      // ---- 2. LAN 设备列表 ----
-      // 把一台设备拼成官方 <Instance> 结构，让“大包接口”和“Mesh 狙击”的结果可以复用同一套解析路径：不去影响本人自用的非Mesh路径的性能，避免重构已有的底层单位等逻辑。
-      let lT = "", lF = window.gegeLastLanFingerprint, lST = null;
+      // ---- 2. LAN 设备列表（非 Mesh 主线单遍解析直进 lT，零额外分支、零二次解析；大包与 Mesh 狙击仅在各自路径内按相同隐藏类结构并入 lT）----
+      let lT = null, lF = window.gegeLastLanFingerprint, lST = null;
       if (CONFIG.forceMeshMode === 2) {
         const liR = await fetch(`/?_type=vueData&_tag=localnet_lan_info_lua&_=${ts}`);
         if (liR.ok) {
-          const dL = parseXml(await liR.text(), "OBJ_LAN_INFO_ID", RX_BIG_LAN), iI_arr = [], mA = [], nHD = Object.create(null);
+          const dL = parseXml(await liR.text(), "OBJ_LAN_INFO_ID", RX_BIG_LAN), cI = Object.create(null), cArr = [], mA = [], nHD = Object.create(null);
+          let sU = 0, sD = 0;
           lST = performance.now();
           cDC = 0;
           uRSSI(dL);
@@ -1704,26 +1827,23 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
               if (d.IFAliasName === 'SSID1') bI = 'wl0';
               else if (d.IFAliasName === 'SSID5') bI = 'wl4';
               mA.push(m);
-              if (d.DevMeshType === '3') nHD[m] = {
-                name: bN,
-                iface: bI,
-                origMac: d.MACAddress
-              };
-              iI_arr.push(`<Instance><ParaName>MACAddress</ParaName><ParaValue>${escapeHTML(m)}</ParaValue><ParaName>IPAddress</ParaName><ParaValue>${d.IPAddress||""}</ParaValue><ParaName>AliasName</ParaName><ParaValue>${escapeHTML(bN)}</ParaValue><ParaName>HostName</ParaName><ParaValue>${escapeHTML(bN)}</ParaValue><ParaName>Interface</ParaName><ParaValue>${escapeHTML(bI)}</ParaValue><ParaName>UpRate</ParaName><ParaValue>${d.UploadSpeed||0}Kbps</ParaValue><ParaName>DownRate</ParaName><ParaValue>${d.DownloadSpeed||0}Kbps</ParaValue><ParaName>UpThroughput</ParaName><ParaValue>${(+d.BytesSend || 0) * 0.001}</ParaValue><ParaName>DownThroughput</ParaName><ParaValue>${(+d.BytesReceived || 0) * 0.001}</ParaValue><ParaName>OnlineDuration</ParaName><ParaValue>${+(d.OnlineTime || d.OnlineTimes || 0)}</ParaValue></Instance>`);
+              if (d.DevMeshType === '3') nHD[m] = { name: bN, iface: bI, origMac: d.MACAddress };
+              const u = (+d.UploadSpeed || 0) * 1e3, dn = (+d.DownloadSpeed || 0) * 1e3;
+              const entry = { m, ip: d.IPAddress || "", iface: bI, name: bN, offUp: (+d.BytesSend || 0) * 8, offDn: (+d.BytesReceived || 0) * 8, rawU: u, rawD: dn, upRate: u, dnRate: dn, onSec: +(d.OnlineTime || d.OnlineTimes || 0), s: null };
+              if (!cI[m]) cArr.push(entry);
+              cI[m] = entry; sU += u; sD += dn;
             }
           });
           window.gegeHiddenDevices = nHD;
-          lT = `<ajax_response_xml_root><OBJ_CLIENTS_ID>${iI_arr.join('')}</OBJ_CLIENTS_ID></ajax_response_xml_root>`;
-          lF = mA.sort().join('|'); // MAC 已在上面的循环里取好，不再对拼出来的串跑正则
+          lF = mA.sort().join('|');
+          lT = { cI, cArr, sU, sD, fp: lF };
         }
       }
       else {
-        lT = await gLT(ts);
-        if (lT) {
+        if ((lT = await gLT(ts))) {
           lST = performance.now();
-          RX_MAC.lastIndex = 0; const mA = []; let mm;
-          while ((mm = RX_MAC.exec(lT)) !== null) mA.push(nM(mm[1]));
-          lF = mA.sort().join('|');
+          lT = parseClients(lT, !0);
+          if (lT) lF = lT.fp;
         }
       }
       // ---- 3. 设备集合变化时，用官方拓扑接口核对 Mesh 子节点数量，必要时拉一次大包 ----
@@ -1761,26 +1881,28 @@ async function fPP() {// 物理网口探针：读取每个网口的收发速率�
           window.gegeLastLanFingerprint = lF;
         }
       }
-      // ---- 4. 逐个“狙击”隐藏设备：用按 MAC 查询的详情接口补上它们的速率，并入设备列表文本 ----
-      if (CONFIG.forceMeshMode !== 2) {
-        let iI = '';
+      // ---- 4. 逐个“狙击”隐藏设备：用按 MAC 查询的详情接口补上它们的速率，直接并入单遍解析结果（零假 XML 拼装与二次解析；非 Mesh 用户 gegeHiddenDevices 为空，零开销）----
+      if (CONFIG.forceMeshMode !== 2 && lT) {
         for (const m in window.gegeHiddenDevices) {
           try {
             const mt = window.gegeHiddenDevices[m];
             if (!mt?.origMac) continue;
-            const sR = await fetch(`/?_type=vueData&_tag=localnet_lan_detailinfo_lua&MACAddress=${encodeURIComponent(mt.origMac)}&_=${Date.now()}`);
+            const sR = await fetch(`/?_type=vueData&_tag=localnet_lan_detailinfo_lua&MACAddress=${mt.encMac || encodeURIComponent(mt.origMac)}&_=${Date.now()}`);
             if (!sR.ok) continue;
-            const sD = parseXml(await sR.text(), "OBJ_LANINFO_BYMAC", RX_BYMAC)[0];
-            if (sD) iI += `<Instance><ParaName>MACAddress</ParaName><ParaValue>${escapeHTML(m)}</ParaValue><ParaName>IPAddress</ParaName><ParaValue>${sD.IPAddress||""}</ParaValue><ParaName>AliasName</ParaName><ParaValue>${escapeHTML(mt.name)}</ParaValue><ParaName>HostName</ParaName><ParaValue>${escapeHTML(mt.name)}</ParaValue><ParaName>Interface</ParaName><ParaValue>${escapeHTML(mt.iface)}</ParaValue><ParaName>UpRate</ParaName><ParaValue>${sD.UploadSpeed||0}Kbps</ParaValue><ParaName>DownRate</ParaName><ParaValue>${sD.DownloadSpeed||0}Kbps</ParaValue><ParaName>UpThroughput</ParaName><ParaValue>${(+sD.BytesSend || 0) * 0.001}</ParaValue><ParaName>DownThroughput</ParaName><ParaValue>${(+sD.BytesReceived || 0) * 0.001}</ParaValue><ParaName>OnlineDuration</ParaName><ParaValue>${+(sD.OnlineTimes || 0)}</ParaValue></Instance>`;
+            const entry = parseByMac(await sR.text(), m, mt);
+            if (entry) {
+              if (!lT.cI[m]) lT.cArr.push(entry);
+              lT.cI[m] = entry;
+              lT.sU += entry.rawU; lT.sD += entry.rawD;
+            }
           }
           catch (e) {
             console.warn(`[哥哥科技] Mesh狙击失败(MAC:${m})`, e.message);
           }
         }
-        if (iI) lT = lT.replace('</OBJ_CLIENTS_ID>', `${iI}</OBJ_CLIENTS_ID>`); // 直接传字符串，不用回调闭包省对象分配；现实没人给路由器里的设备起名带 $&
       }
       // ---- 5. 交付：更新 LAN 缓存，并（需要时）带着预取的 WAN 文本触发一次采样 ----
-      if (lT.includes('<OBJ_CLIENTS_ID>')) { lCxt = lT; lCxtT = lST; }
+      if (lT) { lCxt = lT; lCxtT = lST; }
       if (fW) await rSD(wT, wST);
     }
     catch (e) {
