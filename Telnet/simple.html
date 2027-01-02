@@ -25,16 +25,17 @@ const S = [''], // 第一个是主路由，如有并联 AP 可追加，如 'http
 T = 3000,
 N = {},
 D = {},
+PT = [],
 H = new Float64Array(512), // 256 点环形：下行, 上行
 g = c.getContext('2d'),
 B = b => b < 1073741824 ? (b / 1048576).toFixed(1) + 'M' : (b / 1073741824).toFixed(2) + 'G',
 R = b => b < 1e6 ? (b / 1e3 | 0) + 'K' : (b / 1e6).toFixed(1) + 'M';
-let i = 0;
+let i = 0, pn = 0, p0 = null;
 
 // d: [↑速率, ↓速率, ↑累计, ↓累计, ↑本轮增量, ↓本轮增量]
 function row(m) {
   const e = document.createElement('p'),
-    r = { e, a: 0, p: new Float64Array(S.length * 2), d: new Float64Array(6), v: new Float64Array(4).fill(-1), n: [] };
+    r = { e, a: 0, p: new Float64Array(S.length * 2).fill(-1), d: new Float64Array(6), v: new Float64Array(4).fill(-1), n: [] };
   e.append(r.t = new Text(N[m] || m));
   for (let k = 0; k < 4; k++) {
     const b = document.createElement('b');
@@ -50,16 +51,22 @@ async function tick() {
     const J = await Promise.all(S.map(u => fetch(u + '/stats', { signal: AbortSignal.timeout(T) }).then(r => r.json()).catch(() => 0)));
     // 倒序：先 AP 后主路由。AP 之间取最大；AP 见过的 MAC 不再采主路由。
     for (let s = S.length; s--;) {
-      if (!J[s]) continue;
-      for (const m in J[s].devs) {
-        const x = J[s].devs[m], r = D[m] || row(m), d = r.d, p = r.p;
+      const j = J[s];
+      if (!j) continue;
+      const inv = PT[s] && j.t > PT[s] ? 8e9 / (j.t - PT[s]) : 0;
+      PT[s] = j.t;
+      for (const m in j.devs) {
+        const x = j.devs[m], r = D[m] || row(m), d = r.d, p = r.p;
         if (s) r.a = 1;
         else if (r.a) continue;
         for (let k = 0; k < 2; k++) {
-          const q = x[k], o = s * 2 + k, v = q < p[o] ? q : q - p[o];
+          const q = x[k], o = s * 2 + k, prev = p[o], v = prev < 0 || q < prev ? q : q - prev;
           p[o] = q;
           if (v > d[4 + k]) d[4 + k] = v;
-          if (x[2 + k] > d[k]) d[k] = x[2 + k];
+          if (inv && prev >= 0 && q > prev) {
+            const bps = v * inv;
+            if (bps > d[k]) d[k] = bps;
+          }
         }
       }
     }
@@ -75,11 +82,14 @@ async function tick() {
       d.fill(0, 0, 2);
       d.fill(0, 4);
     }
-    const P = J[0] && J[0].ports[0];
+    const j0 = J[0], P = j0 && j0.ports[0];
     if (P) {
-      w.textContent = `WAN ↓${R(P[2])}bps ↑${R(P[3])}bps　开机累计 ↓${B(P[0])} ↑${B(P[1])}`;
-      H[i * 2] = P[2];
-      H[i * 2 + 1] = P[3];
+      const k = p0 && j0.n > pn ? 8 / (j0.n - pn) : 0;
+      const dn = k && P[0] > p0[0] ? (P[0] - p0[0]) * k : 0, up = k && P[1] > p0[1] ? (P[1] - p0[1]) * k : 0;
+      p0 = P; pn = j0.n;
+      w.textContent = `WAN ↓${R(dn)}bps ↑${R(up)}bps　开机累计 ↓${B(P[0])} ↑${B(P[1])}`;
+      H[i * 2] = dn;
+      H[i * 2 + 1] = up;
       i = i + 1 & 255;
       draw();
     }

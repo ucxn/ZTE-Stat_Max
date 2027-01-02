@@ -104,7 +104,7 @@ footer{margin-top:18px;padding:14px 8px 18px;border-top:1px dashed #dcdcdc;text-
   <div id=cfg>
     <h3>ZTE-Stat Native 配置<button id=cfg-x style="border:none;background:none;font-size:18px;cursor:pointer;color:#666">×</button></h3>
     <div class=row><span>视图档位</span><select id=f-tier><option value=1>1 · 简洁</option><option value=2>2 · 精炼驾驶舱</option><option value=3>3 · 完整分组</option></select></div>
-    <div class=row><span>刷新间隔</span><select id=f-int><option value=1>1 秒</option><option value=2>2 秒</option><option value=3>3 秒</option><option value=5>5 秒</option><option value=10>10 秒</option></select></div>
+    <div class=row><span>刷新间隔</span><select id=f-int><option value=2>2 秒</option><option value=3>3 秒</option><option value=5>5 秒</option><option value=10>10 秒</option></select></div>
     <div class=row><span>上下行比口径</span><select id=f-calc><option value=1>倍数模式 (x / ⚠️)</option><option value=0>占比模式 (%)</option></select></div>
     <div class=row><span>异常上传标红阈值 (%)</span><input id=f-warn type=number min=1 max=100 style=width:72px></div>
     <div class=row><span>设备排序</span><select id=f-sort><option value=0>累计上传</option><option value=1>累计下载</option><option value=2>实时上行</option><option value=3>实时下行</option></select></div>
@@ -130,8 +130,9 @@ const DEF = {
 let CFG;
 try { CFG = Object.assign({}, DEF, JSON.parse(localStorage.getItem('zt_cfg') || '{}')); } catch { CFG = { ...DEF }; }
 if (!Array.isArray(CFG.sources) || !CFG.sources.length) CFG.sources = DEF.sources;
+if (CFG.interval < 2) CFG.interval = 3;
 
-const M = {}, META = {}, RSSI = {}, L = [],
+const M = {}, META = {}, RSSI = {}, L = [], P = [],
 WU = new Float64Array(8192), WD = new Float64Array(8192),
 g = c.getContext('2d'),
 F_ARR = ['0', '[1/8]', '[2/8]', '[3/8]', '[4/8]', '[5/8]', '[6/8]', '[7/8]', '[1]'],
@@ -144,7 +145,7 @@ ICO_5 = `<svg width=22 height=22 viewBox="0 0 24 24" fill="none" stroke="#7c3aed
 ICO_2 = `<svg width=22 height=22 viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx=12 cy=19 r=1.2 fill="#0891b2"/></svg>`,
 str = x => x,
 pct = x => `${x / 10 | 0}.${x % 10}%`;
-let len = 0, seq = 0, h = 0, timer = 0, wMaxU = 0, wMaxD = 0, wMinU = Infinity, wMinD = Infinity;
+let len = 0, seq = 0, h = 0, timer = 0, wMaxU = 0, wMaxD = 0, wMinU = Infinity, wMinD = Infinity, pt = 0, pp = null;
 
 function fBy(bps) {
   if (bps === 0) return '0  B';
@@ -331,8 +332,12 @@ function fmtRatio(u, d) {
 
 async function tick() {
   if (!document.hidden) {
-    const T = CFG.interval * 1000;
-    const reqs = CFG.sources.map(async (s, i) => L[i] = await fetch(s.u + (i ? '/stats' : '/stats?since=' + seq + (CFG.showPorts && CFG.tier > 1 ? '&ports=1' : '')), { signal: AbortSignal.timeout(T) }).then(r => r.json()).catch(() => L[i]));
+    const T = CFG.interval * 1000, wantP = CFG.showPorts && CFG.tier > 1;
+    const reqs = CFG.sources.map(async (s, i) => {
+      P[i] = L[i];
+      const j = await fetch(s.u + (i ? '/stats' : '/stats?since=' + seq + (wantP ? '&ports=1' : '')), { signal: AbortSignal.timeout(T) }).then(r => r.json()).catch(() => 0);
+      if (j) L[i] = j;
+    });
     if (CFG.rssi) {
       for (let i = 1; i < CFG.sources.length; i++) {
         reqs.push(fetch(CFG.sources[i].u + '/rssi', { signal: AbortSignal.timeout(T) }).then(r => r.json()).then(o => Object.assign(RSSI, o)).catch(() => 0));
@@ -341,14 +346,18 @@ async function tick() {
     await Promise.all(reqs);
     for (const m in M) { M[m].d.fill(0); M[m].a = 0; M[m].src = ''; }
     for (let s = 0; s < CFG.sources.length; s++) {
-      if (!L[s]) continue;
-      const sn = CFG.sources[s].n;
-      for (const m in L[s].devs) {
-        const x = L[s].devs[m], r = M[m] || card(m), d = r.d;
+      const j = L[s];
+      if (!j) continue;
+      const sn = CFG.sources[s].n, pj = P[s], inv = pj && j.t > pj.t ? 8e9 / (j.t - pj.t) : 0;
+      for (const m in j.devs) {
+        const x = j.devs[m], r = M[m] || card(m), d = r.d, px = inv && pj.devs[m];
         if (s && !r.a) { r.a = 1; d[0] = d[1] = 0; }
         d[0] += x[0]; d[1] += x[1];
         if (!r.src || s > 0) r.src = sn;
-        if (x[2] || x[3]) { d[2] = x[2]; d[3] = x[3]; r.src = sn; }
+        if (px) {
+          const u = x[0] > px[0] ? (x[0] - px[0]) * inv : 0, dn = x[1] > px[1] ? (x[1] - px[1]) * inv : 0;
+          if (u || dn) { d[2] = u; d[3] = dn; r.src = sn; }
+        }
       }
     }
     let tu = 0, td = 0, ru = 0, rd = 0;
@@ -390,28 +399,32 @@ async function tick() {
     if (j) {
       if (j.n !== seq) {
         for (let k = 0; k < j.wan.length; k += 2, len++) {
-          const u = WU[len & 8191] = j.wan[k], d = WD[len & 8191] = j.wan[k + 1];
+          const u = WU[len & 8191] = j.wan[k] * 8, d = WD[len & 8191] = j.wan[k + 1] * 8;
           if (u > wMaxU) wMaxU = u; if (d > wMaxD) wMaxD = d;
           if (u < wMinU) wMinU = u; if (d < wMinD) wMinD = d;
         }
         seq = j.n;
       }
-      const P = j.ports[0];
-      put(Q, 0, P[3], fBy); put(Q, 1, P[2], fBy);
-      put(Q, 4, P[1] > 0 ? tu * 1000 / P[1] + .5 | 0 : 0, pct);
-      put(Q, 5, P[0] > 0 ? td * 1000 / P[0] + .5 | 0 : 0, pct);
-      put(Q, 6, P[1] * 8, fSV); put(Q, 7, P[0] * 8, fSV);
-      put(Q, 10, `${fUp(j.up)} · ${j.n}点`, str);
-      if (CFG.showPorts && CFG.tier > 1) {
+      const P0 = j.ports[0];
+      put(Q, 0, len ? WU[(len - 1) & 8191] : 0, fBy); put(Q, 1, len ? WD[(len - 1) & 8191] : 0, fBy);
+      put(Q, 4, P0[1] > 0 ? tu * 1000 / P0[1] + .5 | 0 : 0, pct);
+      put(Q, 5, P0[0] > 0 ? td * 1000 / P0[0] + .5 | 0 : 0, pct);
+      put(Q, 6, P0[1] * 8, fSV); put(Q, 7, P0[0] * 8, fSV);
+      put(Q, 10, `${fUp(j.t * 1e-9 | 0)} · ${j.n}点`, str);
+      if (wantP) {
+        const pk = pp && j.t > pt ? 8e9 / (j.t - pt) : 0;
         let lanOut = 0, html = '';
         for (let i = 1; i < j.ports.length; i++) {
-          const p = j.ports[i]; lanOut += p[1];
-          html += `<span><b>LAN${i}</b> <span class=c-up>${fBy(p[2])}</span> <span class=c-down>${fBy(p[3])}</span> (${fSV(p[0]*8)}, ${fSV(p[1]*8)})</span>`;
+          const p = j.ports[i], o = pk && pp[i];
+          const rx = o && p[0] > o[0] ? (p[0] - o[0]) * pk : 0, tx = o && p[1] > o[1] ? (p[1] - o[1]) * pk : 0;
+          lanOut += p[1];
+          html += `<span><b>LAN${i}</b> <span class=c-up>${fBy(rx)}</span> <span class=c-down>${fBy(tx)}</span> (${fSV(p[0]*8)}, ${fSV(p[1]*8)})</span>`;
         }
-        const intra = lanOut > P[0] ? lanOut - P[0] : 0;
+        pp = j.ports; pt = j.t;
+        const intra = lanOut > P0[0] ? lanOut - P0[0] : 0;
         if (intra > 1048576) html += `<span><b>内网互传</b> ${fSV(intra * 8)}</span>`;
         ports.innerHTML = html;
-      }
+      } else pp = null;
       draw();
     }
     put(Q, 2, ru, fBy); put(Q, 3, rd, fBy);
@@ -447,7 +460,7 @@ document.getElementById('btn-cfg').onclick = () => {
 document.getElementById('cfg-x').onclick = () => mask.classList.remove('open');
 mask.onclick = e => { if (e.target === mask) mask.classList.remove('open'); };
 document.getElementById('cfg-meta').onclick = () => { loadMeta(); mask.classList.remove('open'); };
-document.getElementById('cfg-rst').onclick = () => { CFG = { ...DEF }; L.length = 0; applyCfg(); loadMeta(); mask.classList.remove('open'); };
+document.getElementById('cfg-rst').onclick = () => { CFG = { ...DEF }; L.length = P.length = 0; pp = null; applyCfg(); loadMeta(); mask.classList.remove('open'); };
 document.getElementById('cfg-save').onclick = () => {
   CFG.tier = +document.getElementById('f-tier').value;
   CFG.interval = +document.getElementById('f-int').value;
@@ -460,7 +473,7 @@ document.getElementById('cfg-save').onclick = () => {
     const i = l.indexOf('=');
     return i < 0 ? { n: l, u: l } : { n: l.slice(0, i).trim() || '节点', u: l.slice(i + 1).trim().replace(/\/+$/, '') };
   });
-  if (srcs.length) { CFG.sources = srcs; L.length = 0; }
+  if (srcs.length) { CFG.sources = srcs; L.length = P.length = 0; pp = null; }
   mask.classList.remove('open');
   applyCfg();
   loadMeta();

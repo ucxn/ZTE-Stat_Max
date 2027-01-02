@@ -4,15 +4,15 @@
 //	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o zt main.go
 //
 // GET /      查看页
-// GET /stats 累计与速率。?since=N 附带第 N 点起的 WAN 序列；?ports=1 现读一次 LAN 口
+// GET /stats 只回计数，速率由拿数据的一方做差。?since=N 附带第 N 点起的 WAN 序列；?ports=1 现读一次 LAN 口
 //
-//	up    守护进程秒数
+//	t     守护进程纳秒数（变小 = 重启过）
 //	n     已采的 WAN 点数
-//	wan   [上行, 下行, …] bit/s，每秒一点，最多回看 4096 秒
-//	ports [收, 发, 收 bit/s, 发 bit/s]，网口视角；0 是 WAN / 上联，1~4 只在 ports=1 时更新
-//	devs  MAC: [累计上传, 累计下载, 上传 bit/s, 下载 bit/s]
+//	wan   [上行, 下行, …] 字节，每秒一点，最多回看 4096 秒
+//	ports [收, 发] 累计字节，网口视角；0 是 WAN / 上联，每秒更新；1~4 只有带 ports=1 的回复是新数
+//	devs  MAC: [累计上传, 累计下载]，请求时现读
 //
-// GET /meta  MAC: [名称, IP, 接口, 协商 kbps, 上线时刻（守护进程秒，可为负；在线时长 = up - 它）]
+// GET /meta  MAC: [名称, IP, 接口, 协商 kbps, 上线时刻（守护进程秒，可为负；在线秒数 = t/1e9 - 它）]
 // GET /rssi  MAC: [dBm, 发 Mbps, 收 Mbps, 接口]
 package main
 
@@ -36,14 +36,11 @@ import (
 //go:embed view.html
 var page []byte
 
-const (
-	ring   = 4096
-	kScale = uint64(8_000_000_000) << 28 // bit/s 定点缩放：delta * (kScale / dt_ns) >> 28，上限 68.7 Gbps 不溢出
-)
+const ring = 4096
 
 type dev struct {
-	key             string    // `"aa:bb:cc:dd:ee:ff":`，建档时拼一次
-	base, last, bps [2]uint64 // 0 上传，1 下载；累计 = base + last
+	key        string    // `"aa:bb:cc:dd:ee:ff":`，建档时拼一次
+	base, last [2]uint64 // 0 上传，1 下载；累计 = base + last
 }
 
 var (
@@ -51,10 +48,9 @@ var (
 
 	mu          sync.Mutex // 守护下面这一组
 	devs        = map[uint64]*dev{}
-	ports       [5][4]uint64
-	wan         [ring][2]uint64
+	ports       [5][2]uint64 // 收，发
+	wan         [ring][2]uint32 // 上行，下行
 	n           int
-	lanAt       time.Duration
 	fdb         [10264]byte
 	sw          [1192]byte
 	fdbFd, swFd int
@@ -83,21 +79,15 @@ func ioctl(fd int, req uintptr, p *byte) bool {
 	return e == 0
 }
 
-// k = kScale / 距上次读数纳秒数；0 只建基线。
-func port(p int, k uint64) {
+func port(p int) {
 	binary.LittleEndian.PutUint64(sw[0:], 56)
 	binary.LittleEndian.PutUint64(sw[8:], uint64(p))
 	if ioctl(swFd, 0, &sw[0]) {
-		a := &ports[p]
-		for i, off := range [2]int{16, 112} {
-			v := binary.LittleEndian.Uint64(sw[off:])
-			a[2+i] = (v - a[i]) * k >> 28
-			a[i] = v
-		}
+		ports[p] = [2]uint64{binary.LittleEndian.Uint64(sw[16:]), binary.LittleEndian.Uint64(sw[112:])}
 	}
 }
 
-func sampleDevs(k uint64) {
+func sampleDevs() {
 	clear(fdb[16:24])
 	if !ioctl(fdbFd, 0xFF000006, &fdb[0]) {
 		return // 整轮丢弃
@@ -110,9 +100,6 @@ func sampleDevs(k uint64) {
 			stride = 24
 		}
 	}
-	for _, d := range devs {
-		d.bps = [2]uint64{}
-	}
 	for e := fdb[24:]; c > 0; c, e = c-1, e[stride:] {
 		mac := binary.LittleEndian.Uint64(e) & 0xffffffffffff
 		d := devs[mac]
@@ -122,34 +109,26 @@ func sampleDevs(k uint64) {
 		}
 		for i := range d.last {
 			v := binary.LittleEndian.Uint64(e[8+8*i:])
-			if v == d.last[i] {
-				continue
-			}
 			if v < d.last[i] { // 归零过：结转
 				d.base[i] += d.last[i]
-				d.last[i] = 0
 			}
-			d.bps[i] = (v - d.last[i]) * k >> 28
 			d.last[i] = v
 		}
 	}
 }
 
-// WAN 片内寄存器 1 秒一读，设备表 3 秒一读。
+// 后台只做两件事：每秒记 WAN 增量；每 3 秒过一遍设备表，免得归零漏记。
 // LAN 口挂在外置交换芯片的 MDIO 上，读一轮几十毫秒，只在被要时读。
 func sample() {
-	last := time.Now()
-	slow := last
-	for now := range time.Tick(time.Second) {
+	for range time.Tick(time.Second) {
 		mu.Lock()
-		port(0, kScale/uint64(now.Sub(last)))
-		wan[n&(ring-1)] = [2]uint64{ports[0][3], ports[0][2]}
+		last := ports[0]
+		port(0)
+		wan[n&(ring-1)] = [2]uint32{uint32(ports[0][1] - last[1]), uint32(ports[0][0] - last[0])}
 		if n++; n%3 == 0 {
-			sampleDevs(kScale / uint64(now.Sub(slow)))
-			slow = now
+			sampleDevs()
 		}
 		mu.Unlock()
-		last = now
 	}
 }
 
@@ -169,17 +148,12 @@ func end(b []byte, c byte) []byte {
 func stats(q []byte) []byte {
 	mu.Lock()
 	defer mu.Unlock()
-	el := time.Since(start)
 	if bytes.Contains(q, []byte("ports=1")) {
-		var k uint64
-		if lanAt != 0 {
-			k = kScale / uint64(el-lanAt)
-		}
 		for p := 1; p < len(ports); p++ {
-			port(p, k)
+			port(p)
 		}
-		lanAt = el
 	}
+	sampleDevs()
 	since := n
 	if _, v, ok := bytes.Cut(q, []byte("since=")); ok {
 		v, _, _ = bytes.Cut(v, []byte{'&'})
@@ -188,23 +162,20 @@ func stats(q []byte) []byte {
 		}
 		since = max(since, n-ring, 0)
 	}
-	b := num(append(make([]byte, 0, 2048+(n-since)*16), `{"up":`...), uint64(el)/1e9)
+	b := append(make([]byte, 0, 2048+(n-since)*16), `{"t":`...)
+	b = append(strconv.AppendInt(b, int64(time.Since(start)), 10), ',') // 紧跟读表取时间，纳秒原样给
 	b = num(append(b, `"n":`...), uint64(n))
 	for b = append(b, `"wan":[`...); since < n; since++ {
-		b = num(num(b, wan[since&(ring-1)][0]), wan[since&(ring-1)][1])
+		b = num(num(b, uint64(wan[since&(ring-1)][0])), uint64(wan[since&(ring-1)][1]))
 	}
 	b = append(end(b, ']'), `,"ports":[`...)
 	for _, p := range ports {
-		b = append(b, '[')
-		for _, v := range p {
-			b = num(b, v)
-		}
-		b = append(end(b, ']'), ',')
+		b = append(end(num(num(append(b, '['), p[0]), p[1]), ']'), ',')
 	}
 	b = append(end(b, ']'), `,"devs":{`...)
 	for _, d := range devs {
 		b = num(num(append(append(b, d.key...), '['), d.base[0]+d.last[0]), d.base[1]+d.last[1])
-		b = append(end(num(num(b, d.bps[0]), d.bps[1]), ']'), ',')
+		b = append(end(b, ']'), ',')
 	}
 	return append(end(b, '}'), '}')
 }
@@ -416,8 +387,8 @@ func main() {
 		})
 	}
 	copy(fdb[:], "traffic_by_dev")
-	port(0, 0)
-	sampleDevs(0)
+	port(0)
+	sampleDevs()
 	go sample()
 
 	for {
