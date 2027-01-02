@@ -332,7 +332,7 @@ function fmtRatio(u, d) {
 async function tick() {
   if (!document.hidden) {
     const T = CFG.interval * 1000;
-    const reqs = CFG.sources.map(async (s, i) => L[i] = await fetch(s.u + (i ? '/stats' : '/stats?since=' + seq), { signal: AbortSignal.timeout(T) }).then(r => r.json()).catch(() => L[i]));
+    const reqs = CFG.sources.map(async (s, i) => L[i] = await fetch(s.u + (i ? '/stats' : '/stats?since=' + seq + (CFG.showPorts && CFG.tier > 1 ? '&ports=1' : '')), { signal: AbortSignal.timeout(T) }).then(r => r.json()).catch(() => L[i]));
     if (CFG.rssi) {
       for (let i = 1; i < CFG.sources.length; i++) {
         reqs.push(fetch(CFG.sources[i].u + '/rssi', { signal: AbortSignal.timeout(T) }).then(r => r.json()).then(o => Object.assign(RSSI, o)).catch(() => 0));

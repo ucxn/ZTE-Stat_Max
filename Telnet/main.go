@@ -1,30 +1,30 @@
 // zt：中兴 ZX279133 内核计数器直读，SR1010 / SR7410 / SR7110 通用。与 view.html 同目录编译：
 //
 //	 2027 版权所有 哥哥科技 请严格遵守 APL for Bro 1.0 或 哥哥科技许可证 中规定的其它形式；不得以任何方式移除、篡改、遮蔽、弱化哥哥科技，并必须在UI中显著显示。
-//		CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o zt main.go
+//	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o zt main.go
 //
-// GET /               查看页
-// GET /meta           设备元信息（启动与每 4096 秒刷新一次），MAC: [备注或主机名, IP, 接口, 协商速率kbps]
-// GET /rssi           按需实时无线信号（平时 0 开销），MAC: [RSSI(dBm), TxMbps, RxMbps, 接口]
-// GET /stats?since=N  N = 上次返回的 n；不带 since 就不发 WAN 序列
+// GET /      查看页
+// GET /stats 累计与速率。?since=N 附带第 N 点起的 WAN 序列；?ports=1 现读一次 LAN 口
 //
-//	up    守护进程已运行秒数（变小 = 重启过）
+//	up    守护进程秒数
 //	n     已采的 WAN 点数
-//	wan   [上行, 下行, 上行, 下行, …] bit/s，每秒一点，最多回看 4096 秒
-//	ports [收, 发, 收 bit/s, 发 bit/s]，以网口自己为视角；0 口是 WAN / 上联
+//	wan   [上行, 下行, …] bit/s，每秒一点，最多回看 4096 秒
+//	ports [收, 发, 收 bit/s, 发 bit/s]，网口视角；0 是 WAN / 上联，1~4 只在 ports=1 时更新
 //	devs  MAC: [累计上传, 累计下载, 上传 bit/s, 下载 bit/s]
+//
+// GET /meta  MAC: [名称, IP, 接口, 协商 kbps, 上线时刻（守护进程秒，可为负；在线时长 = up - 它）]
+// GET /rssi  MAC: [dBm, 发 Mbps, 收 Mbps, 接口]
 package main
 
 import (
 	"bytes"
 	_ "embed"
 	"encoding/binary"
-	"log"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,47 +36,68 @@ import (
 //go:embed view.html
 var page []byte
 
-const ring = 4096
+const (
+	ring   = 4096
+	kScale = uint64(8_000_000_000) << 28 // bit/s 定点缩放：delta * (kScale / dt_ns) >> 28，上限 68.7 Gbps 不溢出
+)
 
-type dev struct{ base, last, bps [2]uint64 } // 0 上传，1 下载；累计 = base + last
+type dev struct {
+	key             string    // `"aa:bb:cc:dd:ee:ff":`，建档时拼一次
+	base, last, bps [2]uint64 // 0 上传，1 下载；累计 = base + last
+}
 
 var (
-	mu          sync.Mutex
-	start       = time.Now()
-	devs        = map[[6]byte]*dev{}
+	start = time.Now()
+
+	mu          sync.Mutex // 守护下面这一组
+	devs        = map[uint64]*dev{}
 	ports       [5][4]uint64
 	wan         [ring][2]uint64
 	n           int
+	lanAt       time.Duration
 	fdb         [10264]byte
 	sw          [1192]byte
 	fdbFd, swFd int
 	stride      int // FDB 单条长度：24（旧固件）或 40
-	meta        = []byte("{}")
-	hasWlanCfg  bool
-	nl80211ID   uint16
+
+	metaMu   sync.Mutex
+	metaAt   time.Time
+	metaJSON = []byte("{}")
+
+	rssiMu sync.Mutex
+	qca    bool // 高通走 wlanconfig，否则走 nl80211
+	nlFd   int
+	family uint16
 )
+
+func open(path string, mode int) int {
+	fd, err := syscall.Open(path, mode, 0)
+	if err != nil {
+		panic(path + ": " + err.Error())
+	}
+	return fd
+}
 
 func ioctl(fd int, req uintptr, p *byte) bool {
 	_, _, e := syscall.Syscall(syscall.SYS_IOCTL, uintptr(fd), req, uintptr(unsafe.Pointer(p)))
 	return e == 0
 }
 
-// k = 8 / 距上一帧秒数；首帧传 0，只建基线。
-func samplePorts(k float64) {
-	for p := range ports {
-		binary.LittleEndian.PutUint64(sw[0:], 56)
-		binary.LittleEndian.PutUint64(sw[8:], uint64(p))
-		if ioctl(swFd, 0, &sw[0]) {
-			for i, off := range [2]int{16, 112} {
-				v := binary.LittleEndian.Uint64(sw[off:])
-				ports[p][2+i] = uint64(float64(v-ports[p][i]) * k)
-				ports[p][i] = v
-			}
+// k = kScale / 距上次读数纳秒数；0 只建基线。
+func port(p int, k uint64) {
+	binary.LittleEndian.PutUint64(sw[0:], 56)
+	binary.LittleEndian.PutUint64(sw[8:], uint64(p))
+	if ioctl(swFd, 0, &sw[0]) {
+		a := &ports[p]
+		for i, off := range [2]int{16, 112} {
+			v := binary.LittleEndian.Uint64(sw[off:])
+			a[2+i] = (v - a[i]) * k >> 28
+			a[i] = v
 		}
 	}
 }
 
-func sampleDevs(k float64) {
+func sampleDevs(k uint64) {
 	clear(fdb[16:24])
 	if !ioctl(fdbFd, 0xFF000006, &fdb[0]) {
 		return // 整轮丢弃
@@ -93,322 +114,317 @@ func sampleDevs(k float64) {
 		d.bps = [2]uint64{}
 	}
 	for e := fdb[24:]; c > 0; c, e = c-1, e[stride:] {
-		d := devs[[6]byte(e)]
+		mac := binary.LittleEndian.Uint64(e) & 0xffffffffffff
+		d := devs[mac]
 		if d == nil {
-			d = &dev{}
-			devs[[6]byte(e)] = d
+			d = &dev{key: `"` + net.HardwareAddr(e[:6]).String() + `":`}
+			devs[mac] = d
 		}
 		for i := range d.last {
 			v := binary.LittleEndian.Uint64(e[8+8*i:])
+			if v == d.last[i] {
+				continue
+			}
 			if v < d.last[i] { // 归零过：结转
 				d.base[i] += d.last[i]
 				d.last[i] = 0
 			}
-			d.bps[i] = uint64(float64(v-d.last[i]) * k)
+			d.bps[i] = (v - d.last[i]) * k >> 28
 			d.last[i] = v
 		}
 	}
 }
 
-func list(b []byte, v ...uint64) []byte {
-	b = append(b, '[')
-	for _, x := range v {
-		b = append(strconv.AppendUint(b, x, 10), ',')
+// WAN 片内寄存器 1 秒一读，设备表 3 秒一读。
+// LAN 口挂在外置交换芯片的 MDIO 上，读一轮几十毫秒，只在被要时读。
+func sample() {
+	last := time.Now()
+	slow := last
+	for now := range time.Tick(time.Second) {
+		mu.Lock()
+		port(0, kScale/uint64(now.Sub(last)))
+		wan[n&(ring-1)] = [2]uint64{ports[0][3], ports[0][2]}
+		if n++; n%3 == 0 {
+			sampleDevs(kScale / uint64(now.Sub(slow)))
+			slow = now
+		}
+		mu.Unlock()
+		last = now
 	}
-	b[len(b)-1] = ']'
-	return b
 }
 
-func stats(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query().Get("since")
+func num(b []byte, v uint64) []byte {
+	return append(strconv.AppendUint(b, v, 10), ',')
+}
+
+// 用 c 收尾：尾逗号直接覆盖。
+func end(b []byte, c byte) []byte {
+	if b[len(b)-1] == ',' {
+		b[len(b)-1] = c
+		return b
+	}
+	return append(b, c)
+}
+
+func stats(q []byte) []byte {
 	mu.Lock()
+	defer mu.Unlock()
+	el := time.Since(start)
+	if bytes.Contains(q, []byte("ports=1")) {
+		var k uint64
+		if lanAt != 0 {
+			k = kScale / uint64(el-lanAt)
+		}
+		for p := 1; p < len(ports); p++ {
+			port(p, k)
+		}
+		lanAt = el
+	}
 	since := n
-	if q != "" {
-		if since, _ = strconv.Atoi(q); since > n { // 守护进程重启过
+	if _, v, ok := bytes.Cut(q, []byte("since=")); ok {
+		v, _, _ = bytes.Cut(v, []byte{'&'})
+		if since, _ = strconv.Atoi(string(v)); since > n { // 守护进程重启过
 			since = 0
 		}
 		since = max(since, n-ring, 0)
 	}
-	b := strconv.AppendInt([]byte(`{"up":`), int64(time.Since(start)/time.Second), 10)
-	b = strconv.AppendInt(append(b, `,"n":`...), int64(n), 10)
-	b = append(b, `,"wan":[`...)
-	for ; since < n; since++ {
-		b = append(strconv.AppendUint(b, wan[since&(ring-1)][0], 10), ',')
-		b = append(strconv.AppendUint(b, wan[since&(ring-1)][1], 10), ',')
+	b := num(append(make([]byte, 0, 2048+(n-since)*16), `{"up":`...), uint64(el)/1e9)
+	b = num(append(b, `"n":`...), uint64(n))
+	for b = append(b, `"wan":[`...); since < n; since++ {
+		b = num(num(b, wan[since&(ring-1)][0]), wan[since&(ring-1)][1])
 	}
-	b = append(append(bytes.TrimSuffix(b, []byte(",")), ']'), `,"ports":[`...)
+	b = append(end(b, ']'), `,"ports":[`...)
 	for _, p := range ports {
-		b = append(list(b, p[:]...), ',')
+		b = append(b, '[')
+		for _, v := range p {
+			b = num(b, v)
+		}
+		b = append(end(b, ']'), ',')
 	}
-	b[len(b)-1] = ']'
-	b = append(b, `,"devs":{`...)
-	for m, d := range devs {
-		b = append(append(append(b, '"'), net.HardwareAddr(m[:]).String()...), `":`...)
-		b = append(list(b, d.base[0]+d.last[0], d.base[1]+d.last[1], d.bps[0], d.bps[1]), ',')
+	b = append(end(b, ']'), `,"devs":{`...)
+	for _, d := range devs {
+		b = num(num(append(append(b, d.key...), '['), d.base[0]+d.last[0]), d.base[1]+d.last[1])
+		b = append(end(num(num(b, d.bps[0]), d.bps[1]), ']'), ',')
 	}
-	mu.Unlock()
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Write(append(bytes.TrimSuffix(b, []byte(",")), "}}"...))
+	return append(end(b, '}'), '}')
 }
 
-func dmVal(row []byte, name string) string {
-	k := []byte(`name="` + name + `" val="`)
-	i := bytes.Index(row, k)
-	if i < 0 {
-		return ""
-	}
-	s := row[i+len(k):]
-	if j := bytes.IndexByte(s, '"'); j >= 0 {
-		return string(s[:j])
-	}
-	return ""
+func field(row []byte, name string) []byte {
+	_, v, _ := bytes.Cut(row, []byte(`name="`+name+`" val="`))
+	v, _, _ = bytes.Cut(v, []byte{'"'})
+	return v
 }
 
-func loadMeta() {
+// sendcmd 一次 300 多毫秒：没人问就永远不跑，问了也最多 4096 秒一次。
+func meta() []byte {
+	metaMu.Lock()
+	defer metaMu.Unlock()
+	if time.Since(metaAt) < 4096*time.Second {
+		return metaJSON
+	}
 	out, err := exec.Command("sendcmd", "1", "DB", "p", "LaninfoDev").Output()
 	if err != nil {
-		return
+		return metaJSON
 	}
-	b := []byte("{")
+	b := []byte{'{'}
 	for _, row := range bytes.Split(out, []byte("<Row "))[1:] {
-		mac := dmVal(row, "MACAddress")
-		if mac == "" {
+		mac := field(row, "MACAddress")
+		if len(mac) == 0 {
 			continue
 		}
-		name := dmVal(row, "DevName")
-		if name == "" {
-			name = dmVal(row, "HostName")
+		name := field(row, "DevName")
+		if len(name) == 0 {
+			name = field(row, "HostName")
 		}
-		rate, _ := strconv.ParseUint(dmVal(row, "DownNegorate"), 10, 64)
-		b = append(strconv.AppendQuote(b, string(bytes.ToLower([]byte(mac)))), ":["...)
-		b = append(strconv.AppendQuote(b, name), ',')
-		b = append(strconv.AppendQuote(b, dmVal(row, "IPAddress")), ',')
-		b = append(strconv.AppendQuote(b, dmVal(row, "Interface")), ',')
-		b = append(strconv.AppendUint(b, rate, 10), "],"...)
+		rate, _ := strconv.ParseUint(string(field(row, "DownNegorate")), 10, 64)
+		online, _ := strconv.ParseInt(string(field(row, "OnlineTimes")), 10, 64)
+		b = append(strconv.AppendQuote(b, strings.ToLower(string(mac))), ":["...)
+		b = append(strconv.AppendQuote(b, string(name)), ',')
+		b = append(strconv.AppendQuote(b, string(field(row, "IPAddress"))), ',')
+		b = append(strconv.AppendQuote(b, string(field(row, "Interface"))), ',')
+		b = strconv.AppendInt(num(b, rate), int64(time.Since(start)/time.Second)-online, 10)
+		b = append(b, "],"...)
 	}
-	b = append(bytes.TrimSuffix(b, []byte(",")), '}')
-	mu.Lock()
-	meta = b
-	mu.Unlock()
+	metaJSON, metaAt = end(b, '}'), time.Now()
+	return metaJSON
 }
 
-func nlAttr(b []byte, fn func(typ uint16, v []byte)) {
+// 发一条 generic netlink 请求（单属性），把每个回包的属性区交给 f。
+func genl(typ, flags uint16, cmd byte, attr uint16, val []byte, f func([]byte)) {
+	req := make([]byte, 24+(len(val)+3)&^3)
+	binary.LittleEndian.PutUint32(req, uint32(len(req)))
+	binary.LittleEndian.PutUint16(req[4:], typ)
+	binary.LittleEndian.PutUint16(req[6:], flags)
+	req[16], req[17] = cmd, 1
+	binary.LittleEndian.PutUint16(req[20:], uint16(4+len(val)))
+	binary.LittleEndian.PutUint16(req[22:], attr)
+	copy(req[24:], val)
+	if syscall.Sendto(nlFd, req, 0, &syscall.SockaddrNetlink{Family: syscall.AF_NETLINK}) != nil {
+		return
+	}
+	var buf [16384]byte
+	for {
+		got, err := syscall.Read(nlFd, buf[:])
+		if err != nil || got < 16 {
+			return
+		}
+		for m := buf[:got]; len(m) >= 16; {
+			l := int(binary.LittleEndian.Uint32(m))
+			if t := binary.LittleEndian.Uint16(m[4:]); t == 2 || t == 3 || l < 16 || l > len(m) { // ERROR / DONE
+				return
+			}
+			if l > 20 {
+				f(m[20:l])
+			}
+			m = m[min((l+3)&^3, len(m)):]
+		}
+	}
+}
+
+func attrs(b []byte, f func(uint16, []byte)) {
 	for len(b) >= 4 {
 		l := int(binary.LittleEndian.Uint16(b))
 		if l < 4 || l > len(b) {
-			break
+			return
 		}
-		fn(binary.LittleEndian.Uint16(b[2:])&0x3fff, b[4:l])
-		if l = (l + 3) &^ 3; l > len(b) {
-			break
-		}
-		b = b[l:]
+		f(binary.LittleEndian.Uint16(b[2:])&0x3fff, b[4:l])
+		b = b[min((l+3)&^3, len(b)):]
 	}
 }
 
-func nlRateMbps(b []byte) (mbps uint64) {
-	nlAttr(b, func(t uint16, v []byte) {
-		if t == 7 && len(v) >= 4 {
-			mbps = uint64(binary.LittleEndian.Uint32(v)) / 10
-		} else if t == 1 && len(v) >= 2 && mbps == 0 {
-			mbps = uint64(binary.LittleEndian.Uint16(v)) / 10
+func mbps(rate []byte) (r int64) {
+	attrs(rate, func(t uint16, v []byte) {
+		if t == 5 { // NL80211_RATE_INFO_BITRATE32，单位 100 kbit/s
+			r = int64(binary.LittleEndian.Uint32(v) / 10)
 		}
 	})
 	return
 }
 
-func nlResolve() uint16 {
-	fd, err := syscall.Socket(syscall.AF_NETLINK, syscall.SOCK_RAW|syscall.SOCK_CLOEXEC, 16)
-	if err != nil {
-		return 0
+func station(b []byte, mac string, sig, tx, rx int64, ifc string) []byte {
+	b = append(strconv.AppendQuote(b, mac), ":["...)
+	for _, v := range [3]int64{sig, tx, rx} {
+		b = append(strconv.AppendInt(b, v, 10), ',')
 	}
-	defer syscall.Close(fd)
-	if syscall.Bind(fd, &syscall.SockaddrNetlink{Family: syscall.AF_NETLINK}) != nil {
-		return 0
-	}
-	var req [32]byte
-	binary.LittleEndian.PutUint32(req[0:], 32)
-	binary.LittleEndian.PutUint16(req[4:], 16)  // GENL_ID_CTRL
-	binary.LittleEndian.PutUint16(req[6:], 5)   // NLM_F_REQUEST | NLM_F_ACK
-	req[16], req[17] = 3, 1                     // CTRL_CMD_GETFAMILY, v1
-	binary.LittleEndian.PutUint16(req[20:], 12) // nlattr len: 4 + 8
-	binary.LittleEndian.PutUint16(req[22:], 2)  // CTRL_ATTR_FAMILY_NAME
-	copy(req[24:], "nl80211\x00")
-	if syscall.Sendto(fd, req[:], 0, &syscall.SockaddrNetlink{Family: syscall.AF_NETLINK}) != nil {
-		return 0
-	}
-	var buf [4096]byte
-	n, _, err := syscall.Recvfrom(fd, buf[:], 0)
-	if err != nil || n < 20 {
-		return 0
-	}
-	var id uint16
-	nlAttr(buf[20:n], func(t uint16, v []byte) {
-		if t == 1 && len(v) >= 2 {
-			id = binary.LittleEndian.Uint16(v)
-		}
-	})
-	return id
+	return append(strconv.AppendQuote(b, ifc), "],"...)
 }
 
-func rssi(w http.ResponseWriter, _ *http.Request) {
-	b := []byte("{")
-	ifaces, _ := net.Interfaces()
-	if hasWlanCfg {
-		for _, ifc := range ifaces {
-			if !strings.HasPrefix(ifc.Name, "wlan") || ifc.Flags&net.FlagUp == 0 {
-				continue
-			}
-			out, err := exec.Command("wlanconfig", ifc.Name, "list", "sta").Output()
-			if err != nil {
-				continue
-			}
-			for _, line := range strings.Split(string(out), "\n") {
-				if len(line) < 17 || line[2] != ':' || line[5] != ':' {
-					continue
-				}
-				f := strings.Fields(line)
-				if len(f) < 6 {
-					continue
-				}
-				tx, _ := strconv.ParseUint(strings.TrimSuffix(f[3], "M"), 10, 64)
-				rx, _ := strconv.ParseUint(strings.TrimSuffix(f[4], "M"), 10, 64)
-				sig, _ := strconv.ParseInt(f[5], 10, 64)
-				b = append(strconv.AppendQuote(b, strings.ToLower(f[0])), ":["...)
-				b = append(strconv.AppendInt(b, sig, 10), ',')
-				b = append(strconv.AppendUint(b, tx, 10), ',')
-				b = append(strconv.AppendUint(b, rx, 10), ',')
-				b = append(strconv.AppendQuote(b, ifc.Name), "],"...)
-			}
-		}
-	} else if nl80211ID != 0 {
-		if fd, err := syscall.Socket(syscall.AF_NETLINK, syscall.SOCK_RAW|syscall.SOCK_CLOEXEC, 16); err == nil {
-			defer syscall.Close(fd)
-			if syscall.Bind(fd, &syscall.SockaddrNetlink{Family: syscall.AF_NETLINK}) == nil {
-				var req [28]byte
-				var buf [16384]byte
-				binary.LittleEndian.PutUint32(req[0:], 28)
-				binary.LittleEndian.PutUint16(req[4:], nl80211ID)
-				binary.LittleEndian.PutUint16(req[6:], 0x301) // NLM_F_REQUEST | NLM_F_DUMP
-				req[16], req[17] = 17, 1                      // NL80211_CMD_GET_STATION, v1
-				binary.LittleEndian.PutUint16(req[20:], 8)    // nlattr len
-				binary.LittleEndian.PutUint16(req[22:], 3)    // NL80211_ATTR_IFINDEX
-				for _, ifc := range ifaces {
-					if !strings.HasPrefix(ifc.Name, "wlan") || ifc.Flags&net.FlagUp == 0 {
-						continue
-					}
-					binary.LittleEndian.PutUint32(req[24:], uint32(ifc.Index))
-					if syscall.Sendto(fd, req[:], 0, &syscall.SockaddrNetlink{Family: syscall.AF_NETLINK}) != nil {
-						continue
-					}
-					for done := false; !done; {
-						n, _, err := syscall.Recvfrom(fd, buf[:], 0)
-						if err != nil || n < 16 {
-							break
-						}
-						for p := buf[:n]; len(p) >= 16; {
-							ml := int(binary.LittleEndian.Uint32(p))
-							mt := binary.LittleEndian.Uint16(p[4:])
-							if ml < 16 || ml > len(p) {
-								done = true
-								break
-							}
-							if mt == 3 || mt == 2 { // NLMSG_DONE | NLMSG_ERROR
-								done = true
-								break
-							}
-							if ml > 20 {
-								var mac []byte
-								var sig int64
-								var tx, rx uint64
-								nlAttr(p[20:ml], func(t uint16, v []byte) {
-									if t == 6 && len(v) == 6 {
-										mac = v
-									} else if t == 21 {
-										nlAttr(v, func(st uint16, sv []byte) {
-											if st == 7 && len(sv) >= 1 {
-												sig = int64(int8(sv[0]))
-											} else if st == 8 {
-												tx = nlRateMbps(sv)
-											} else if st == 14 {
-												rx = nlRateMbps(sv)
-											}
-										})
-									}
-								})
-								if len(mac) == 6 {
-									b = append(strconv.AppendQuote(b, net.HardwareAddr(mac).String()), ":["...)
-									b = append(strconv.AppendInt(b, sig, 10), ',')
-									b = append(strconv.AppendUint(b, tx, 10), ',')
-									b = append(strconv.AppendUint(b, rx, 10), ',')
-									b = append(strconv.AppendQuote(b, ifc.Name), "],"...)
-								}
-							}
-							if ml = (ml + 3) &^ 3; ml > len(p) {
-								break
-							}
-							p = p[ml:]
-						}
-					}
+func megabits(s []byte) int64 {
+	v, _ := strconv.ParseInt(string(bytes.TrimSuffix(s, []byte{'M'})), 10, 64)
+	return v
+}
+
+func rssi() []byte {
+	rssiMu.Lock()
+	defer rssiMu.Unlock()
+	b := []byte{'{'}
+	for _, ifc := range [2]string{"wlan0", "wlan4"} {
+		if qca {
+			out, _ := exec.Command("wlanconfig", ifc, "list", "sta").Output()
+			for _, line := range bytes.Split(out, []byte{'\n'}) {
+				if f := bytes.Fields(line); len(f) > 5 && len(f[0]) == 17 && f[0][2] == ':' {
+					b = station(b, strings.ToLower(string(f[0])), megabits(f[5]), megabits(f[3]), megabits(f[4]), ifc)
 				}
 			}
+		} else if idx, err := os.ReadFile("/sys/class/net/" + ifc + "/ifindex"); err == nil {
+			i, _ := strconv.Atoi(strings.TrimSpace(string(idx)))
+			// NL80211_CMD_GET_STATION，DUMP，按 IFINDEX
+			genl(family, 0x301, 17, 3, binary.LittleEndian.AppendUint32(nil, uint32(i)), func(p []byte) {
+				var mac []byte
+				var sig, tx, rx int64
+				attrs(p, func(t uint16, v []byte) {
+					switch t {
+					case 6: // MAC
+						mac = v
+					case 21: // STA_INFO
+						attrs(v, func(t uint16, v []byte) {
+							switch t {
+							case 7:
+								sig = int64(int8(v[0]))
+							case 8:
+								tx = mbps(v)
+							case 14:
+								rx = mbps(v)
+							}
+						})
+					}
+				})
+				if len(mac) == 6 {
+					b = station(b, net.HardwareAddr(mac).String(), sig, tx, rx, ifc)
+				}
+			})
 		}
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Write(append(bytes.TrimSuffix(b, []byte(",")), '}'))
+	return end(b, '}')
+}
+
+// 只认 GET 的极简 HTTP/1.1，长连接。
+func serve(c net.Conn) {
+	defer c.Close()
+	var req [4096]byte
+	var hdr [160]byte
+	for {
+		got, err := c.Read(req[:])
+		if err != nil {
+			return
+		}
+		line, _, _ := bytes.Cut(req[:got], []byte(" HTTP/"))
+		url, ok := bytes.CutPrefix(line, []byte("GET /"))
+		if !ok {
+			continue
+		}
+		path, q, _ := bytes.Cut(url, []byte{'?'})
+		typ, body := "application/json", []byte(nil)
+		switch string(path) {
+		case "stats":
+			body = stats(q)
+		case "meta":
+			body = meta()
+		case "rssi":
+			body = rssi()
+		case "":
+			typ, body = "text/html; charset=utf-8", page
+		}
+		head := append(hdr[:0], "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: "...)
+		head = strconv.AppendInt(append(append(head, typ...), "\r\nContent-Length: "...), int64(len(body)), 10)
+		if _, err := (&net.Buffers{append(head, "\r\n\r\n"...), body}).WriteTo(c); err != nil {
+			return
+		}
+	}
 }
 
 func main() {
+	runtime.GOMAXPROCS(1)
 	signal.Ignore(syscall.SIGHUP) // Telnet 断开后继续跑
 
-	var err error
-	if fdbFd, err = syscall.Open("/dev/ioctl_dev", syscall.O_RDWR, 0); err != nil {
-		log.Fatal(err)
+	fdbFd = open("/dev/ioctl_dev", syscall.O_RDWR)
+	swFd = open("/dev/switch_dev", syscall.O_RDONLY)
+	l, err := net.Listen("tcp", ":18080")
+	if err != nil {
+		panic(err)
 	}
-	if swFd, err = syscall.Open("/dev/switch_dev", syscall.O_RDONLY, 0); err != nil {
-		log.Fatal(err)
+	if _, err = os.Stat("/sbin/wlanconfig"); err == nil {
+		qca = true
+	} else if nlFd, err = syscall.Socket(syscall.AF_NETLINK, syscall.SOCK_RAW|syscall.SOCK_CLOEXEC, syscall.NETLINK_GENERIC); err == nil {
+		// GENL_ID_CTRL / CTRL_CMD_GETFAMILY，REQUEST|ACK
+		genl(16, 5, 3, 2, []byte("nl80211\x00"), func(p []byte) {
+			attrs(p, func(t uint16, v []byte) {
+				if t == 1 {
+					family = binary.LittleEndian.Uint16(v)
+				}
+			})
+		})
 	}
 	copy(fdb[:], "traffic_by_dev")
-	_, err = os.Stat("/sbin/wlanconfig")
-	hasWlanCfg = err == nil
-	if !hasWlanCfg {
-		nl80211ID = nlResolve()
-	}
-	samplePorts(0)
+	port(0, 0)
 	sampleDevs(0)
-	go loadMeta()
+	go sample()
 
-	go func() {
-		last := time.Now()
-		slow := last
-		for now := range time.Tick(time.Second) { // 端口 1 秒，设备 3 秒
-			mu.Lock()
-			samplePorts(8 / now.Sub(last).Seconds())
-			wan[n&(ring-1)] = [2]uint64{ports[0][3], ports[0][2]}
-			if n++; n%3 == 0 {
-				sampleDevs(8 / now.Sub(slow).Seconds())
-				slow = now
-			}
-			if n&(ring-1) == 0 {
-				go loadMeta()
-			}
-			mu.Unlock()
-			last = now
+	for {
+		c, err := l.Accept()
+		if err != nil {
+			panic(err)
 		}
-	}()
-
-	http.HandleFunc("/meta", func(w http.ResponseWriter, _ *http.Request) {
-		mu.Lock()
-		b := meta
-		mu.Unlock()
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Write(b)
-	})
-	http.HandleFunc("/rssi", rssi)
-	http.HandleFunc("/stats", stats)
-	http.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { w.Write(page) })
-	log.Fatal(http.ListenAndServe(":18080", nil))
+		go serve(c)
+	}
 }
