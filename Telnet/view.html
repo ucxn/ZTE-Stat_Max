@@ -1,0 +1,475 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ZTE-Stat Native</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:8px;background:#f3f4f5;color:#333;font:13.5px system-ui,'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1520px;margin:0 auto}
+.c-up{color:#ff4c00}.c-down{color:#0059fa}
+i{font-style:normal}
+#top{position:sticky;top:0;z-index:20;background:#f3f4f5;padding-bottom:6px}
+#bd{background:#fff;border-left:4px solid #0059fa;border-radius:0 6px 6px 0;padding:6px 12px;box-shadow:0 2px 8px rgba(0,0,0,.04);position:relative}
+.bar{position:absolute;top:6px;right:10px;display:flex;gap:4px;align-items:center}
+.bar button{border:1px solid #d8dce3;background:#fff;color:#444;border-radius:4px;padding:2px 7px;font:12px system-ui;cursor:pointer}
+.bar button.on{background:#0059fa;color:#fff;border-color:#0059fa}
+.gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 14px;font:bold 13px/1.75 Consolas,monospace;padding-right:150px}
+.gr>div{display:flex;gap:10px;white-space:nowrap;overflow:hidden}
+.gr>div>span:first-child{color:#555;min-width:5.5em}
+#ports{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;padding-top:4px;border-top:1px dashed #eee;font:12px/1.6 Consolas,monospace;color:#555}
+#ports b{color:#333}
+.t1 #ports,.t1 .ex,.t1 .ico,.t1 .sec-h{display:none!important}
+.t2 .ico,.t2 .sec-h{display:none!important}
+.t3 .k{padding:11px 8px}
+.t3 .ico{display:flex;width:38px;height:38px;min-width:38px;margin-right:10px;align-items:center;justify-content:center;border-radius:8px;background:#f4f6fa}
+canvas{display:block;width:100%;height:176px;margin:8px 0;border-radius:8px}
+.t1 canvas{height:145px}
+.list{background:#fff;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden}
+.sec-h{padding:10px 14px 4px;font:bold 14px system-ui;color:#333;border-bottom:1px solid #f0f0f0;background:#fafbfc}
+.sec-b{display:flex;flex-direction:column}
+.k{display:grid;grid-template-columns:33fr 27fr 40fr;padding:7px 4px;border-bottom:1px solid #f0f0f0;content-visibility:auto;contain-intrinsic-size:auto 72px;align-items:center}
+.k:last-child{border-bottom:none}
+.k>div{min-width:0;padding:0 9px}
+.t2 .k>div:not(:last-child),.t3 .k>div:not(:last-child){border-right:1px solid #eee}
+.c1{display:flex;align-items:center}
+.c1-b{flex:1;min-width:0}
+.hd{display:flex;align-items:baseline;gap:6px;margin-bottom:3px;min-width:0}
+.nm{font:bold 13.5px system-ui;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mac{color:#999;font:11px Consolas,monospace;white-space:nowrap}
+.tag{font:11px Consolas,monospace;padding:0 5px;border-radius:3px;background:#eef3ff;color:#0059fa;white-space:nowrap;flex-shrink:0}
+.sig{margin-left:auto;font:bold 11.5px Consolas,monospace;color:#666;white-space:nowrap;flex-shrink:0}
+.mid-hd{display:flex;justify-content:space-between;align-items:baseline;font:12px Consolas,monospace;color:#666;margin-bottom:3px;gap:6px;white-space:nowrap}
+.mid-hd .ifc{color:#888;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+p{display:flex;justify-content:space-between;margin:0 0 2px;font:bold 12px Consolas,monospace;white-space:nowrap}
+s{display:block;height:3px;margin-bottom:5px;overflow:hidden;background:rgba(0,0,0,.06);border-radius:2px;text-decoration:none}
+s.r{height:4px;background:#0059fa}
+u{display:block;height:100%;text-decoration:none;transform-origin:left;transform:scaleX(0);transition:transform .45s ease-out}
+u.up{background:#ff4c00}u.down{background:#0059fa}
+.w{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:2.5px 8px;border:1px solid rgba(127,127,127,.28);border-radius:4px;font:bold 12.5px Consolas,monospace;white-space:nowrap;overflow:hidden}
+.w:last-child{margin-bottom:0}
+.w.c-up{border-color:rgba(255,76,0,.3)}.w.c-down{border-color:rgba(0,89,250,.3)}
+.w u{position:absolute;inset:0;z-index:-1;height:auto;background:currentColor;opacity:.12}
+em{flex:1;margin:0 6px;overflow:hidden;text-align:right;white-space:pre;font:10px monospace;letter-spacing:-2px;opacity:.65}
+#cfg-mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;align-items:center;justify-content:center;padding:12px}
+#cfg-mask.open{display:flex}
+#cfg{background:#fff;border-radius:10px;width:min(460px,100%);max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.2);font-size:13px}
+#cfg h3{margin:0 0 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+#cfg .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f2f2f2}
+#cfg select,#cfg input[type=number]{padding:3px 6px;border:1px solid #cfd5df;border-radius:4px;font:12.5px Consolas,monospace}
+#cfg textarea{width:100%;height:76px;margin-top:6px;padding:6px 8px;border:1px solid #cfd5df;border-radius:5px;font:12px/1.5 Consolas,monospace;resize:vertical}
+#cfg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#cfg .acts button{padding:5px 12px;border-radius:5px;border:1px solid #cfd5df;background:#fff;cursor:pointer;font-size:12.5px}
+#cfg .acts .pri{background:#0059fa;color:#fff;border-color:#0059fa}
+footer{margin-top:18px;padding:14px 8px 18px;border-top:1px dashed #dcdcdc;text-align:center;font-family:Consolas,'Microsoft YaHei',sans-serif}
+@media(max-width:860px){
+  .gr{grid-template-columns:1fr;padding-right:0}
+  .bar{position:static;margin-bottom:6px;justify-content:flex-end}
+  .k{grid-template-columns:1fr;gap:5px;padding:10px 8px}
+  .k>div{border-right:none!important;padding:0 2px}
+}
+</style>
+<body class=t2>
+<div class=wrap>
+<div id=top>
+  <div id=bd>
+    <div class=bar>
+      <button data-t=1 title=简洁>1</button>
+      <button data-t=2 title=精炼驾驶舱>2</button>
+      <button data-t=3 title=完整分组>3</button>
+      <button id=btn-sort title=切换排序>排:↑量</button>
+      <button id=btn-cfg title=设置>⚙</button>
+    </div>
+    <div class=gr>
+      <div><span>WAN 实时</span><span class=c-up>↑ <i></i></span><span class=c-down>↓ <i></i></span></div>
+      <div><span>LAN 实时</span><span class=c-up>↑ <i></i></span><span class=c-down>↓ <i></i></span></div>
+      <div><span>内外网比</span><span class=c-up>↑ <i></i></span><span class=c-down>↓ <i></i></span></div>
+      <div><span>WAN 累计</span><span class=c-up>↑ <i></i></span><span class=c-down>↓ <i></i></span></div>
+      <div><span>LAN 累计</span><span class=c-up>↑ <i></i></span><span class=c-down>↓ <i></i></span></div>
+      <div><span>运行 / 点</span><span style=color:#555><i></i></span></div>
+    </div>
+    <div id=ports></div>
+  </div>
+</div>
+<canvas id=c></canvas>
+<div class=list id=list>
+  <div class=sec-h id=sh-w>有线设备</div><div class=sec-b id=sb-w></div>
+  <div class=sec-h id=sh-5>无线设备（5GHz）</div><div class=sec-b id=sb-5></div>
+  <div class=sec-h id=sh-2>无线设备（2.4GHz）</div><div class=sec-b id=sb-2></div>
+</div>
+<footer>
+  <div style="font-size:11.5px;color:#777;font-style:italic;margin-bottom:6px">“在一个文明社会，干净的、不被监视与吸血的网络，是我们每个人的基本权利。”　<a href="https://github.com/ucxn/Bro-Stat/blob/main/.github/Install.md#安卓客户端" target="_blank" style="color:#e53935;font-style:normal;text-decoration:underline">点击下载/了解 APP</a></div>
+  <div style="font-size:10.5px;color:#999;line-height:1.4;margin-bottom:6px">本交互式界面为“哥哥科技”范文；分享请使用官方链接，仅对尊重署名且持续保留者开放源代码，按“原样”免费提供，不对其适用性、稳定性、精密度或任何商业场景的合规性作任何担保。<a href="https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE.markdown" target="_blank" style="color:#777;text-decoration:underline">分享/查看许可证</a><br>协议规定：基于本文的任何修改均不得移除本界面的署名，也不得弱化“显示的程度”。保持显著GUI署名、原样保留全文中所有“哥哥科技”样式完全不变且轻松可见，是使用任意文本码的合法性的前置条件。</div>
+  <div style="font-size:12px;color:#555"><svg xmlns="http://www.w3.org/2000/svg" width="110" height="18" viewBox="0 0 122 20" role="img" aria-label="Brother 哥哥设计" style="vertical-align:middle;margin-right:6px"><defs><linearGradient id="bg1" x2="0" y2="1"><stop stop-color="#4b4b4b"/><stop offset=".5" stop-color="#333"/><stop offset="1" stop-color="#1f1f1f"/></linearGradient><linearGradient id="bg2" x2="0" y2="1"><stop stop-color="#52d58c"/><stop offset=".52" stop-color="#31bc71"/><stop offset="1" stop-color="#218b50"/></linearGradient><linearGradient id="sh" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset=".46" stop-opacity="0"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="bc"><rect width="122" height="20" rx="4"/></clipPath></defs><g clip-path="url(#bc)"><path fill="url(#bg1)" d="M0 0h24v20H0z"/><path fill="url(#bg2)" d="M24 0h98v20H24z"/><path fill="url(#sh)" d="M0 0h122v20H0z"/></g><g transform="translate(4 2)"><rect width="15" height="15" rx=".6" fill="#fff"/><rect x="1" y="1" width="13" height="13" fill="#58d18d"/><path fill="#fff" d="M1 1h7v7z"/><path fill="#32bf70" d="M8 1h6v13H8z"/><path fill="#1ba856" d="M1 14h7V8l6 6z"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="73" y="15" fill="#000" fill-opacity=".28">Broware BY NC</text><text x="73" y="14">Broware BY NC</text></g></svg><a href="https://github.com/ucxn/ZTE-Stat_Max" target="_blank" style="color:#0059fa;text-decoration:none;font-weight:bold">ZTE-Stat Native</a> | Copyright &copy; 2026 <a href="https://www.bilibili.com/video/BV1PtR7B8ECC" target="_blank" style="color:#0059fa;text-decoration:none;font-weight:bold">哥哥科技</a> (BroTech)<span style="color:#888">&nbsp;&nbsp;朋友：<a href="https://space.bilibili.com/544253177" target="_blank" style="color:#0059fa;text-decoration:none;font-weight:bold">明明不远</a> | 保留所有权利&nbsp;&nbsp;<a href="https://scriptcat.org/zh-CN/script-show-page/6194" target="_blank" style="color:#666;text-decoration:none">点此分享</a>&nbsp;&nbsp;闲鱼友链：<a href="https://www.goofish.com/personal?userId=2216485229713" target="_blank" style="color:#0059fa;text-decoration:none;font-weight:bold">音像闲置好物</a></span></div>
+</footer>
+</div>
+
+<div id=cfg-mask>
+  <div id=cfg>
+    <h3>ZTE-Stat Native 配置<button id=cfg-x style="border:none;background:none;font-size:18px;cursor:pointer;color:#666">×</button></h3>
+    <div class=row><span>视图档位</span><select id=f-tier><option value=1>1 · 简洁</option><option value=2>2 · 精炼驾驶舱</option><option value=3>3 · 完整分组</option></select></div>
+    <div class=row><span>刷新间隔</span><select id=f-int><option value=1>1 秒</option><option value=2>2 秒</option><option value=3>3 秒</option><option value=5>5 秒</option><option value=10>10 秒</option></select></div>
+    <div class=row><span>上下行比口径</span><select id=f-calc><option value=1>倍数模式 (x / ⚠️)</option><option value=0>占比模式 (%)</option></select></div>
+    <div class=row><span>异常上传标红阈值 (%)</span><input id=f-warn type=number min=1 max=100 style=width:72px></div>
+    <div class=row><span>设备排序</span><select id=f-sort><option value=0>累计上传</option><option value=1>累计下载</option><option value=2>实时上行</option><option value=3>实时下行</option></select></div>
+    <div class=row><span>无线信号 (RSSI)</span><select id=f-rssi><option value=0>关闭</option><option value=1>开启</option></select></div>
+    <div class=row><span>物理网口明细</span><select id=f-ports><option value=1>显示</option><option value=0>隐藏</option></select></div>
+    <div style="padding-top:8px">
+      <div style="color:#555;font-size:12px">节点列表（首行主路由，每行 <code>名称=地址</code>）</div>
+      <textarea id=f-src></textarea>
+    </div>
+    <div class=acts>
+      <button id=cfg-meta>重拉 /meta</button>
+      <button id=cfg-rst>恢复默认</button>
+      <button id=cfg-save class=pri>保存生效</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEF = {
+  tier: 2, interval: 3, calcMode: 1, warnPct: 7, sortBy: 0, rssi: 0, showPorts: 1,
+  sources: [{ n: '主路由', u: '' }] // 如有并联 AP 可在设置里追加，或写 { n: 'AP', u: 'http://192.168.5.2:18080' }
+};
+let CFG;
+try { CFG = Object.assign({}, DEF, JSON.parse(localStorage.getItem('zt_cfg') || '{}')); } catch { CFG = { ...DEF }; }
+if (!Array.isArray(CFG.sources) || !CFG.sources.length) CFG.sources = DEF.sources;
+
+const M = {}, META = {}, RSSI = {}, L = [],
+WU = new Float64Array(8192), WD = new Float64Array(8192),
+g = c.getContext('2d'),
+F_ARR = ['0', '[1/8]', '[2/8]', '[3/8]', '[4/8]', '[5/8]', '[6/8]', '[7/8]', '[1]'],
+P2 = Array.from({ length: 100 }, (_, i) => i < 10 ? '.0' + i : '.' + i),
+p3 = n => n < 10 ? '.00' + n : n < 100 ? '.0' + n : '.' + n,
+Q = { n: [...bd.querySelectorAll('i')].map(e => e.appendChild(new Text)), v: [] },
+SORT_LBL = ['排:↑量', '排:↓量', '排:↑速', '排:↓速'],
+ICO_W = `<svg width=22 height=22 viewBox="0 0 24 24" fill="none" stroke="#0059fa" stroke-width="2"><rect x=3 y=4 width=18 height=15 rx=2/><path d="M7 19v-4h10v4M9 8v3M12 8v3M15 8v3"/></svg>`,
+ICO_5 = `<svg width=22 height=22 viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx=12 cy=19 r=1.2 fill="#7c3aed"/></svg>`,
+ICO_2 = `<svg width=22 height=22 viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx=12 cy=19 r=1.2 fill="#0891b2"/></svg>`,
+str = x => x,
+pct = x => `${x / 10 | 0}.${x % 10}%`;
+let len = 0, seq = 0, h = 0, timer = 0, wMaxU = 0, wMaxD = 0, wMinU = Infinity, wMinD = Infinity;
+
+function fBy(bps) {
+  if (bps === 0) return '0  B';
+  if (bps > 8388608) return `${((bps = (bps * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bps % 100]} MiB/s`;
+  if (bps < 8700) return (bps * 0.001 | 0) === bps * 0.001 ? `${F_ARR[bps * 0.001]} kB/s` : `${((bps = (bps * 0.0125 + .5) | 0) / 100) | 0}${P2[bps % 100]} kB/s`;
+  return `${((bps = (bps * 0.001220703125 + .5) | 0) / 10) | 0}.${bps % 10} KiB/s`;
+}
+function fSV(bits) {
+  if (bits >= 84607500288) return (bits *= 1.1641532182693481e-10) < 10 ? `${((bits = (bits * 1000 + .5) | 0) / 1000) | 0}${p3(bits % 1000)}G` : bits < 100 ? `${((bits = (bits * 100 + .5) | 0) / 100) | 0}${P2[bits % 100]}G` : bits < 1000 ? `${((bits = (bits * 10 + .5) | 0) / 10) | 0}.${bits % 10}G` : `${(bits + .5) | 0}G`;
+  if (bits > 8388608000) return `${(bits * 1.1920928955078125e-7 + .5) | 0}M`;
+  if (bits > 8388608) return (bits *= 1.1920928955078125e-7) < 10 ? `${((bits = (bits * 1000 + .5) | 0) / 1000) | 0}${p3(bits % 1000)}M` : bits < 100 ? `${((bits = (bits * 100 + .5) | 0) / 100) | 0}${P2[bits % 100]}M` : `${((bits = (bits * 10 + .5) | 0) / 10) | 0}.${bits % 10}M`;
+  if (bits >= 8192) return `${((bits = (bits * 0.001220703125 + .5) | 0) / 10) | 0}.${bits % 10}K`;
+  return `${(bits * 0.125 + .5) | 0}B`;
+}
+function fUp(s) {
+  const d = s / 86400 | 0; s -= d * 86400;
+  const hr = s / 3600 | 0; s -= hr * 3600;
+  const mn = s / 60 | 0;
+  return d ? `${d}天${hr}时` : hr ? `${hr}时${mn}分` : `${mn}分${s - mn * 60}秒`;
+}
+function getSpark(a, o, i, k) {
+  let v;
+  return String.fromCharCode(
+    (v = a[o + (i - 15 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 14 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 13 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 12 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 11 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 10 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 9 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 8 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 7 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 6 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 5 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 4 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 3 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 2 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i - 1 & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1),
+    (v = a[o + (i & 31)]) < 4 ? 32 : 9601 + ((v * k | 0) || 1)
+  );
+}
+function put(r, k, x, f, bar) {
+  if (r.v[k] !== x) {
+    r.n[k].data = f(r.v[k] = x);
+    if (bar) bar.style.transform = `scaleX(${x > 1000 ? 1 : x * .001})`;
+    return true;
+  }
+}
+function grpOf(m) {
+  const ifc = (RSSI[m] && RSSI[m][3]) || (META[m] && META[m][2]) || '';
+  if (/wlan[4-7]|wl[2-5]/i.test(ifc)) return 5;
+  if (/wlan[0-3]|wl[01]/i.test(ifc)) return 2;
+  return 0;
+}
+function fmtIfc(m) {
+  const rs = RSSI[m], mt = META[m], ifc = (rs && rs[3]) || (mt && mt[2]) || '';
+  const band = /wlan[4-7]/i.test(ifc) ? '5G' : /wlan[0-3]/i.test(ifc) ? '2.4G' : ifc.replace('eth', '网口');
+  const spd = rs ? (rs[1] ? rs[1] + 'M' : '') : (mt && mt[3] ? (mt[3] >= 1e6 ? (mt[3] / 1e6).toFixed(mt[3] % 1e6 ? 1 : 0) + 'G' : (mt[3] / 1e3 | 0) + 'M') : '');
+  return band && spd ? `${band} · ${spd}` : band || spd || '—';
+}
+function fmtSig(m) {
+  const rs = RSSI[m];
+  if (!rs) return '';
+  const q = Math.max(0, Math.min(100, (rs[0] + 100) * 2));
+  return `${q}%, ${rs[0]}`;
+}
+
+function card(m) {
+  const e = document.createElement('div');
+  e.className = 'k';
+  e.innerHTML = `<div class=c1><div class=ico></div><div class=c1-b><div class=hd><span class=nm><i></i></span><span class=mac><i></i></span><span class="tag ex"><i></i></span><span class="sig ex"><i></i></span></div><p class=c-up><span>↑ <i></i></span><i></i></p><s><u class=up></u></s></div></div><div><div class="mid-hd ex"><span><i></i></span><span class=ifc><i></i></span></div><p><span>上行比</span><i></i></p><s class=r><u class=up></u></s><p class=c-down><span>↓ <i></i></span><i></i></p><s><u class=down></u></s></div><div><div class="w c-up"><u></u><span>🔼 <i></i></span><em><i></i></em><i></i></div><div class="w c-down"><u></u><span>🔽 <i></i></span><em><i></i></em><i></i></div></div>`;
+  document.getElementById('sb-w').append(e);
+  // i 索引: 0名 1mac 2节点 3信号 4↑量 5↑占 6IP 7接口 8上行比 9↓量 10↓占 11↑速 12↑火 13↑速占 14↓速 15↓火 16↓速占
+  return M[m] = {
+    e, ico: e.firstChild.firstChild, g: -1, src: '', v: [],
+    n: [...e.querySelectorAll('i')].map(x => x.appendChild(new Text)),
+    b: e.querySelectorAll('u'),
+    a: 0, d: new Float64Array(4), h: new Float64Array(64)
+  };
+}
+
+function placeCard(m, r) {
+  const g0 = CFG.tier === 3 ? grpOf(m) : 0;
+  if (r.g !== g0) {
+    r.g = g0;
+    document.getElementById(g0 === 5 ? 'sb-5' : g0 === 2 ? 'sb-2' : 'sb-w').append(r.e);
+    r.ico.innerHTML = g0 === 5 ? ICO_5 : g0 === 2 ? ICO_2 : ICO_W;
+  }
+}
+
+function syncMetaDOM() {
+  for (const m in M) {
+    const r = M[m], mt = META[m], nm = (mt && mt[0]) || '';
+    put(r, 0, nm || m, str);
+    put(r, 1, nm ? m : '', str);
+    put(r, 6, (mt && mt[1]) || '', str);
+    put(r, 7, fmtIfc(m), str);
+    put(r, 3, CFG.rssi ? fmtSig(m) : '', str);
+    placeCard(m, r);
+  }
+}
+
+async function loadMeta() {
+  const res = await Promise.all(CFG.sources.map(s => fetch(s.u + '/meta', { signal: AbortSignal.timeout(4000) }).then(r => r.json()).catch(() => 0)));
+  // 主路由名称优先，AP 补充无线接口与速率
+  for (let s = res.length; s--;) {
+    if (!res[s]) continue;
+    for (const m in res[s]) {
+      const v = res[s][m], cur = META[m];
+      if (!cur) META[m] = v.slice();
+      else {
+        if (s === 0 && v[0]) cur[0] = v[0];
+        else if (!cur[0] && v[0]) cur[0] = v[0];
+        if (!cur[1] && v[1]) cur[1] = v[1];
+        if (s > 0 && v[2] && v[2].startsWith('wlan')) { cur[2] = v[2]; cur[3] = v[3]; }
+      }
+    }
+  }
+  syncMetaDOM();
+}
+
+function draw() {
+  const W = c.clientWidth, H = c.clientHeight, R = devicePixelRatio || 1, m = Math.min(len, 8192), bins = Math.min(m, W - 24);
+  if (W < 40 || H < 40) return;
+  if (c.width !== (W * R | 0) || c.height !== (H * R | 0)) { c.width = W * R | 0; c.height = H * R | 0; }
+  let top = 1, su = 0, sd = 0;
+  for (let k = len - m; k < len; k++) {
+    const u = WU[k & 8191], d = WD[k & 8191];
+    su += u; sd += d;
+    if (u > top) top = u;
+    if (d > top) top = d;
+  }
+  const gw = W - 24, gh = H - 46, yb = H - 22, ky = gh / top;
+  g.setTransform(R, 0, 0, R, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,89,250,.75)'; g.lineWidth = 1.4;
+  g.beginPath(); g.roundRect ? g.roundRect(.7, .7, W - 1.4, H - 1.4, 8) : g.rect(.7, .7, W - 1.4, H - 1.4); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(0,89,250,.32)'; g.lineWidth = 1; g.setLineDash([3, 3]);
+  g.beginPath();
+  for (let i = 5; i--;) { g.moveTo(12, 24 + gh * i * .25); g.lineTo(W - 12, 24 + gh * i * .25); }
+  for (let i = 7; i--;) { g.moveTo(12 + gw * i / 6, 24); g.lineTo(12 + gw * i / 6, yb); }
+  g.stroke(); g.setLineDash([]);
+  if (bins >= 2) {
+    g.lineWidth = 2;
+    for (let line = 0; line < 2; line++) {
+      const a = line ? WD : WU;
+      g.strokeStyle = line ? '#006400' : '#ff1b00';
+      g.beginPath();
+      for (let q = 0; q < bins; q++) {
+        let k = len - m + (q * m / bins | 0), lo = a[k & 8191], hi = lo;
+        for (const z = len - m + ((q + 1) * m / bins | 0); ++k < z;) {
+          const v = a[k & 8191];
+          if (v < lo) lo = v; else if (v > hi) hi = v;
+        }
+        const x = 12 + q * gw / (bins - 1);
+        q ? g.lineTo(x, yb - hi * ky) : g.moveTo(x, yb - hi * ky);
+        if (lo !== hi) g.lineTo(x, yb - lo * ky);
+      }
+      g.stroke();
+    }
+  }
+  const lu = m ? WU[(len - 1) & 8191] : 0, ld = m ? WD[(len - 1) & 8191] : 0;
+  g.font = 'bold 11.5px Consolas,monospace';
+  g.fillStyle = '#555'; g.fillText(`采样:1s 点:${m}`, 12, 16);
+  g.textAlign = 'right'; g.fillText(`峰↑${fBy(wMaxU)} ↓${fBy(wMaxD)}  谷↑${wMinU < Infinity ? fBy(wMinU) : '--'} ↓${wMinD < Infinity ? fBy(wMinD) : '--'}`, W - 12, 16);
+  g.textAlign = 'left'; g.fillStyle = '#ff1b00'; g.fillText(`发 ${fBy(lu)}`, 12, H - 6);
+  g.fillStyle = '#006400'; g.fillText(`收 ${fBy(ld)}`, 115, H - 6);
+  g.textAlign = 'right'; g.fillStyle = '#555'; g.fillText(`均↑${fBy(m ? su / m : 0)} ↓${fBy(m ? sd / m : 0)}`, W - 12, H - 6);
+  g.textAlign = 'left';
+}
+
+function fmtRatio(u, d) {
+  if (CFG.calcMode === 1) {
+    const rt = d > 0 ? u / d : (u > 0 ? Infinity : 0);
+    if (rt > 10) return [rt === Infinity ? '∞⚠️' : `${((rt * 100 + .5 | 0) / 100 | 0)}${P2[(rt * 100 + .5 | 0) % 100]}⚠️`, '#ff4c00'];
+    if (rt * 100 > CFG.warnPct) return [`${((rt * 1000 + .5 | 0) / 10 | 0)}.${(rt * 1000 + .5 | 0) % 10}%`, '#ff4c00'];
+    if (rt > 0.01) return [`${((rt * 1000 + .5 | 0) / 10 | 0)}.${(rt * 1000 + .5 | 0) % 10}%`, '#0059fa'];
+    const inv = u > 0 ? d / u : (d > 0 ? Infinity : 0);
+    return [inv === Infinity ? '∞x' : `${((inv * 10 + .5 | 0) / 10 | 0)}.${(inv * 10 + .5 | 0) % 10}x`, '#0059fa'];
+  }
+  const p = u + d > 0 ? (u * 1000 / (u + d) + .5 | 0) : 0;
+  return [pct(p), p > CFG.warnPct * 10 ? '#ff4c00' : '#0059fa'];
+}
+
+async function tick() {
+  if (!document.hidden) {
+    const T = CFG.interval * 1000;
+    const reqs = CFG.sources.map(async (s, i) => L[i] = await fetch(s.u + (i ? '/stats' : '/stats?since=' + seq), { signal: AbortSignal.timeout(T) }).then(r => r.json()).catch(() => L[i]));
+    if (CFG.rssi) {
+      for (let i = 1; i < CFG.sources.length; i++) {
+        reqs.push(fetch(CFG.sources[i].u + '/rssi', { signal: AbortSignal.timeout(T) }).then(r => r.json()).then(o => Object.assign(RSSI, o)).catch(() => 0));
+      }
+    }
+    await Promise.all(reqs);
+    for (const m in M) { M[m].d.fill(0); M[m].a = 0; M[m].src = ''; }
+    for (let s = 0; s < CFG.sources.length; s++) {
+      if (!L[s]) continue;
+      const sn = CFG.sources[s].n;
+      for (const m in L[s].devs) {
+        const x = L[s].devs[m], r = M[m] || card(m), d = r.d;
+        if (s && !r.a) { r.a = 1; d[0] = d[1] = 0; }
+        d[0] += x[0]; d[1] += x[1];
+        if (!r.src || s > 0) r.src = sn;
+        if (x[2] || x[3]) { d[2] = x[2]; d[3] = x[3]; r.src = sn; }
+      }
+    }
+    let tu = 0, td = 0, ru = 0, rd = 0;
+    h = h + 1 & 31;
+    for (const m in M) {
+      const r = M[m], d = r.d;
+      tu += d[0]; td += d[1];
+      ru += r.h[h] = d[2]; rd += r.h[32 + h] = d[3];
+    }
+    for (const m in M) {
+      const r = M[m], d = r.d, a = r.h, b = r.b, mt = META[m], nm = (mt && mt[0]) || '';
+      put(r, 0, nm || m, str);
+      put(r, 1, nm ? m : '', str);
+      put(r, 2, r.src, str);
+      put(r, 3, CFG.rssi ? fmtSig(m) : '', str);
+      put(r, 4, d[0] * 8, fSV);
+      put(r, 5, tu > 0 ? d[0] * 1000 / tu + .5 | 0 : 0, pct, b[0]);
+      put(r, 6, (mt && mt[1]) || '', str);
+      put(r, 7, fmtIfc(m), str);
+      const [rtTxt, rtCol] = fmtRatio(d[0], d[1]);
+      if (put(r, 8, rtTxt, str)) r.n[8].parentNode.style.color = rtCol;
+      const kp = d[0] + d[1] > 0 ? (d[0] * 1000 / (d[0] + d[1]) + .5 | 0) : 0;
+      if (r._kp !== kp) { r._kp = kp; b[1].style.transform = `scaleX(${kp * .001})`; }
+      put(r, 9, d[1] * 8, fSV);
+      put(r, 10, td > 0 ? d[1] * 1000 / td + .5 | 0 : 0, pct, b[2]);
+      let mu = 512000, md = 512000;
+      for (let i = 32; i--;) { if (a[i] > mu) mu = a[i]; if (a[32 + i] > md) md = a[32 + i]; }
+      put(r, 11, d[2], fBy);
+      put(r, 12, getSpark(a, 0, h, 7 / mu), str);
+      put(r, 13, ru > 0 ? d[2] * 1000 / ru + .5 | 0 : 0, pct, b[3]);
+      put(r, 14, d[3], fBy);
+      put(r, 15, getSpark(a, 32, h, 7 / md), str);
+      put(r, 16, rd > 0 ? d[3] * 1000 / rd + .5 | 0 : 0, pct, b[4]);
+      const ord = -(CFG.sortBy === 0 ? (d[0] / 1048576 | 0) : CFG.sortBy === 1 ? (d[1] / 1048576 | 0) : CFG.sortBy === 2 ? (d[2] >> 10) : (d[3] >> 10));
+      if (r._ord !== ord) { r._ord = ord; r.e.style.order = ord; }
+      placeCard(m, r);
+    }
+    const j = L[0];
+    if (j) {
+      if (j.n !== seq) {
+        for (let k = 0; k < j.wan.length; k += 2, len++) {
+          const u = WU[len & 8191] = j.wan[k], d = WD[len & 8191] = j.wan[k + 1];
+          if (u > wMaxU) wMaxU = u; if (d > wMaxD) wMaxD = d;
+          if (u < wMinU) wMinU = u; if (d < wMinD) wMinD = d;
+        }
+        seq = j.n;
+      }
+      const P = j.ports[0];
+      put(Q, 0, P[3], fBy); put(Q, 1, P[2], fBy);
+      put(Q, 4, P[1] > 0 ? tu * 1000 / P[1] + .5 | 0 : 0, pct);
+      put(Q, 5, P[0] > 0 ? td * 1000 / P[0] + .5 | 0 : 0, pct);
+      put(Q, 6, P[1] * 8, fSV); put(Q, 7, P[0] * 8, fSV);
+      put(Q, 10, `${fUp(j.up)} · ${j.n}点`, str);
+      if (CFG.showPorts && CFG.tier > 1) {
+        let lanOut = 0, html = '';
+        for (let i = 1; i < j.ports.length; i++) {
+          const p = j.ports[i]; lanOut += p[1];
+          html += `<span><b>LAN${i}</b> <span class=c-up>${fBy(p[2])}</span> <span class=c-down>${fBy(p[3])}</span> (${fSV(p[0]*8)}, ${fSV(p[1]*8)})</span>`;
+        }
+        const intra = lanOut > P[0] ? lanOut - P[0] : 0;
+        if (intra > 1048576) html += `<span><b>内网互传</b> ${fSV(intra * 8)}</span>`;
+        ports.innerHTML = html;
+      }
+      draw();
+    }
+    put(Q, 2, ru, fBy); put(Q, 3, rd, fBy);
+    put(Q, 8, tu * 8, fSV); put(Q, 9, td * 8, fSV);
+  }
+  timer = setTimeout(tick, CFG.interval * 1000);
+}
+
+function applyCfg() {
+  document.body.className = 't' + CFG.tier;
+  document.querySelectorAll('.bar button[data-t]').forEach(b => b.classList.toggle('on', +b.dataset.t === CFG.tier));
+  document.getElementById('btn-sort').textContent = SORT_LBL[CFG.sortBy];
+  ports.style.display = CFG.showPorts && CFG.tier > 1 ? '' : 'none';
+  localStorage.setItem('zt_cfg', JSON.stringify(CFG));
+  syncMetaDOM();
+  draw();
+}
+
+document.querySelectorAll('.bar button[data-t]').forEach(b => b.onclick = () => { CFG.tier = +b.dataset.t; applyCfg(); });
+document.getElementById('btn-sort').onclick = () => { CFG.sortBy = (CFG.sortBy + 1) & 3; applyCfg(); clearTimeout(timer); tick(); };
+const mask = document.getElementById('cfg-mask');
+document.getElementById('btn-cfg').onclick = () => {
+  document.getElementById('f-tier').value = CFG.tier;
+  document.getElementById('f-int').value = CFG.interval;
+  document.getElementById('f-calc').value = CFG.calcMode;
+  document.getElementById('f-warn').value = CFG.warnPct;
+  document.getElementById('f-sort').value = CFG.sortBy;
+  document.getElementById('f-rssi').value = CFG.rssi;
+  document.getElementById('f-ports').value = CFG.showPorts;
+  document.getElementById('f-src').value = CFG.sources.map(s => `${s.n}=${s.u}`).join('\n');
+  mask.classList.add('open');
+};
+document.getElementById('cfg-x').onclick = () => mask.classList.remove('open');
+mask.onclick = e => { if (e.target === mask) mask.classList.remove('open'); };
+document.getElementById('cfg-meta').onclick = () => { loadMeta(); mask.classList.remove('open'); };
+document.getElementById('cfg-rst').onclick = () => { CFG = { ...DEF }; L.length = 0; applyCfg(); loadMeta(); mask.classList.remove('open'); };
+document.getElementById('cfg-save').onclick = () => {
+  CFG.tier = +document.getElementById('f-tier').value;
+  CFG.interval = +document.getElementById('f-int').value;
+  CFG.calcMode = +document.getElementById('f-calc').value;
+  CFG.warnPct = +document.getElementById('f-warn').value || 7;
+  CFG.sortBy = +document.getElementById('f-sort').value;
+  CFG.rssi = +document.getElementById('f-rssi').value;
+  CFG.showPorts = +document.getElementById('f-ports').value;
+  const srcs = document.getElementById('f-src').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.indexOf('=');
+    return i < 0 ? { n: l, u: l } : { n: l.slice(0, i).trim() || '节点', u: l.slice(i + 1).trim().replace(/\/+$/, '') };
+  });
+  if (srcs.length) { CFG.sources = srcs; L.length = 0; }
+  mask.classList.remove('open');
+  applyCfg();
+  loadMeta();
+  clearTimeout(timer);
+  tick();
+};
+
+applyCfg();
+loadMeta();
+tick();
+</script>
+</body>
